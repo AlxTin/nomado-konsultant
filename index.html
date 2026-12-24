@@ -6,97 +6,193 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GrsNeMS4X09xtbCjZE1BKpjRdKJyQLIVYiRjHiuL99U='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bHNGJHzNkNwpjGoJ95WW7pOtq0JleYTRbCFC57ZWMFQ='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
-:root{--bg:#fff;--soft:#f6f6f7;--text:#181b1f;--muted:#5b6066;--line:#e2e3e6;--brand:#1f3cc4;--on-brand:#fff;--tint:#f1f4ff;--warn:#8a5200;--warn-bg:#fff6e5;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#131518;--soft:#1d2024;--text:#eceef1;--muted:#a2a8b0;--line:#30343a;--brand:#93a7ff;--on-brand:#10132a;--tint:#1c2240;--warn:#ffcf80;--warn-bg:#332609;--bad:#ff9d95}}
+:root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--say:#14171a;--on-say:#f5f6f8;--say-head:#b9bfc6;--warn:#7a4a00;--warn-bg:#fff4df;--bad:#b3261e;--r:16px;--gap:12px;--pad:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1113;--panel:#191c1f;--soft:#22262a;--text:#eceef1;--muted:#a3a9b0;--line:#2d3237;--field:#4a5057;--ink:#eceef1;--on-ink:#14171a;--say:#2b3036;--on-say:#f3f4f6;--say-head:#b4bac1;--warn:#ffcf80;--warn-bg:#33270f;--bad:#ff9d95}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}
-main{max-width:560px;margin:0 auto;padding:0 16px 48px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:56px}
-header .name{font-weight:700;margin-right:auto}
-h1{font-size:22px;line-height:1.3;margin:0}
-h2{font-size:17px;margin:0 0 8px}
+html{-webkit-text-size-adjust:100%;accent-color:var(--ink)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+::selection{background:var(--ink);color:var(--on-ink)}
+main{max-width:880px;margin:0 auto;padding:0 var(--pad) 48px}
+h1,h2{text-wrap:balance}
+h1{font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:0}
+h2{font-size:17px;line-height:1.3;margin:0 0 8px}
 p{margin:0}
-button,input,select{font:inherit;color:inherit;border-radius:10px;min-height:44px}
-button{cursor:pointer;border:1px solid var(--line);background:var(--bg);padding:8px 14px}
-button.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:600}
-button.link{border:0;background:none;color:var(--brand);padding:8px 4px;font-weight:600}
-button:disabled{opacity:.5;cursor:default}
-input,select{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);padding:10px 12px}
-:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-label{display:block;font-size:14px;color:var(--muted);margin:0 0 4px}
-.stack{display:flex;flex-direction:column;gap:12px}
-.login{padding-top:12vh}
+ul{margin:0;padding:0;list-style:none}
 .muted{color:var(--muted)}
 .small{font-size:14px}
 .error{color:var(--bad)}
-ul{margin:0;padding:0;list-style:none}
-.results li+li,.people li+li,.registry li+li{border-top:1px solid var(--line)}
-.results button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 0}
-.eyebrow{display:block;font-size:13px;color:var(--muted)}
-.results b{font-weight:600}
-.photo{background:#fff;border:1px solid var(--line);border-radius:12px;height:280px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:14px 0 0}
-.photo img{max-width:100%;max-height:100%;object-fit:contain}
-.thumbs{display:flex;gap:8px;overflow-x:auto;padding:8px 2px}
-.thumbs button{flex:none;width:56px;height:56px;padding:2px;background:#fff}
-.thumbs img{width:100%;height:100%;object-fit:contain}
-.thumbs button[aria-pressed=true]{border:2px solid var(--brand)}
-.price{font-size:32px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums;margin-top:16px}
-.price.none{font-size:20px;color:var(--muted)}
-.price.sale{color:var(--bad)}
-.price s{font-size:18px;font-weight:400;color:var(--muted);margin-left:10px}
-.until{color:var(--bad);font-size:14px}
-.promo-form{margin-top:16px}
-.check{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;color:var(--text)}
-.check input{width:auto;min-height:0}
+#app-error:empty,.small[role=status]:empty,#login-error:empty,.until:empty,#search-status:empty,#price-status:empty{display:none}
+#app-error{padding-bottom:12px}
+
+button,input,select{font:inherit;color:inherit;border-radius:12px;min-height:44px}
+button{text-wrap:balance;cursor:pointer;border:1px solid var(--field);background:var(--panel);padding:9px 16px;font-weight:500;transition:background-color .15s,border-color .15s,color .15s}
+button.primary{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:600}
+button.link{border:0;background:none;color:var(--text);padding:8px 0;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+@media (hover:hover){button:not(.primary,.link,:disabled):hover{background:var(--soft)}button.primary:not(:disabled):hover{opacity:.86}button.link:hover{text-decoration:underline;text-underline-offset:4px}}
+input,select{width:100%;min-width:0;border:1px solid var(--field);background:var(--panel);padding:10px 14px}
+input::placeholder{color:var(--muted);opacity:1}
+input[type=search]{-webkit-appearance:none;appearance:none}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
+input[type=file]{padding:6px;font-size:14px}
+::file-selector-button{font:inherit;font-weight:500;color:var(--text);background:var(--soft);border:0;border-radius:8px;padding:6px 12px;margin-right:10px;cursor:pointer}
+input[type=checkbox]{flex:none;width:22px;height:22px;min-height:0;margin:0;padding:0}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--muted);margin:0 0 6px}
+.select{position:relative;display:block;min-width:0}
+.select select{-webkit-appearance:none;appearance:none;padding-right:34px;text-overflow:ellipsis}
+.select::after{content:"";position:absolute;right:15px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stack{display:flex;flex-direction:column;gap:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-.options{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row button{flex:1 1 auto}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;font-size:16px;color:var(--text)}
+
+header{display:flex;align-items:center;gap:16px;min-height:60px}
+header .name{font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:auto}
+header #back{margin-right:auto;display:flex;align-items:center;gap:8px}
+#back::before{content:"";width:9px;height:9px;margin-left:3px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
+#logout{color:var(--muted);font-weight:500}
+nav{display:flex;gap:4px;background:var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+nav button{flex:1;min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:600}
+nav button[aria-current=page],nav button[aria-current=page]:hover{background:var(--panel);color:var(--text)}
+
+.login{max-width:400px;margin:12vh auto 0}
+.login form{background:var(--panel);border-radius:var(--r);padding:24px 20px}
+.login #login-error{padding:14px 20px}
+
+.panel,#brands,#results,#people,#pt-list,#price-list{background:var(--panel);border-radius:var(--r)}
+.panel{padding:var(--pad)}
+.panel+.panel,.panel+*,#prices>*+*,#admin>*+*{margin-top:var(--gap)}
+#prices>h1,#admin>h1{padding:8px 0 0}
+#brands:empty,#results:empty,#people:empty,#pt-list:empty,#price-list:empty{display:none}
+
+#search .bar{display:contents}
+.find{position:sticky;top:0;z-index:1;background:var(--bg);padding:8px 0}
+.bar>div+div{margin-bottom:12px}
+.find svg{position:absolute;left:14px;top:21px;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.find input{padding-left:40px;text-overflow:ellipsis}
+#search-status{padding:4px 0 12px}
+
+details>summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 0;cursor:pointer;list-style:none;font-weight:600}
+summary::-webkit-details-marker{display:none}
+details>summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 3px 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+details[open]>summary::after{transform:translateY(4px) rotate(225deg)}
+summary .n{margin-left:auto;font-weight:400;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+summary .n+*,summary:has(.n)::after{margin-left:0}
+#brands{padding:0 var(--pad)}
+#brands .brand+.brand,.brand+.brand{border-top:1px solid var(--line)}
+.brand[open]>ul{border-top:1px solid var(--line)}
+
+.results li+li,.people li+li,.registry li+li{border-top:1px solid var(--line)}
+.results button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 0;background:none;font-weight:400}
+.results b{display:block;font-weight:600;line-height:1.35}
+.eyebrow{display:block;font-size:13px;color:var(--muted)}
+.results button.item{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:baseline}
+.item .no{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.item .eyebrow{margin-top:2px}
+#results{padding:0 var(--pad)}
+@media (hover:hover){.results button:hover{background:none!important}.results button:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}}
+
+.hero{display:grid;gap:18px}
+.media,.info{min-width:0}
+.photo{background:#fff;border-radius:12px;height:300px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.photo img{max-width:100%;max-height:100%;object-fit:contain}
+.thumbs{display:flex;gap:8px;overflow-x:auto;margin:10px calc(var(--pad)*-1) 0;padding:2px var(--pad);scrollbar-width:none}
+.thumbs button{flex:none;width:56px;height:56px;padding:3px;background:#fff!important;border-color:var(--line)}
+.thumbs img{display:block;width:100%;height:100%;object-fit:contain;border-radius:8px}
+.thumbs button[aria-pressed=true]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+.info h1{margin:4px 0}
+.price{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:14px}
+.price.none{font-size:18px;letter-spacing:0;color:var(--muted)}
+.price.sale{color:var(--bad)}
+.price s{font-size:18px;font-weight:400;letter-spacing:0;color:var(--muted);margin-left:10px}
+.until{color:var(--bad);font-size:14px;font-weight:600}
+.options{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .options button{max-width:100%;text-align:left}
-.options button[aria-pressed=true]{background:var(--tint);border-color:var(--brand);color:var(--brand);font-weight:600}
-.block{margin-top:24px}
-.brand>summary{border-bottom:1px solid var(--line);font-weight:600}
-.brand[open]>ul{padding-left:12px;border-bottom:1px solid var(--line)}
-input[type=file]{padding:8px;font-size:14px}
-.pitch{background:var(--tint);border-radius:12px;padding:14px}
-.bullets{padding-left:20px;list-style:disc}
-.bullets li{margin-bottom:6px}
-.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:14px}
-.sub{font-weight:600;font-size:14px;margin:8px 0 4px;color:var(--muted)}
+.options button[aria-pressed=true],.options button[aria-pressed=true]:hover{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.pitch{background:var(--say);color:var(--on-say);font-size:17px;line-height:1.5}
+.pitch h2{color:var(--say-head);font-size:15px}
+.pitch p{max-width:68ch;text-wrap:pretty}
+.pair{display:grid;gap:16px}
+.sub{font-weight:600;font-size:14px;margin:0 0 6px;color:var(--muted)}
+.bullets li{position:relative;padding-left:18px;max-width:70ch}
+.bullets li+li{margin-top:7px}
+.bullets li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+.warn{background:var(--warn-bg)}
+.warn h2,p.warn{color:var(--warn)}
+.warn .bullets li::before{background:var(--warn)}
+p.warn{border-radius:12px;padding:10px 14px}
+
+.box{background:var(--soft);border-radius:12px;padding:14px;margin-top:14px}
+form.panel h2{margin:0}
+.people{padding:0 var(--pad)}
 .people li{display:flex;gap:12px;align-items:center;padding:12px 0}
 .people .who{margin-right:auto;min-width:0}
-.people button{flex:none}
+.people button{flex:none;min-width:124px}
 .people .off b{color:var(--muted)}
-.box{background:var(--soft);border-radius:12px;padding:14px;margin:8px 0 16px}
-.results li.flag button{background:var(--warn-bg);color:var(--warn);padding:12px 8px}
-.results li.flag .eyebrow{color:inherit}
-.results li.pick{display:flex;align-items:flex-start;gap:4px}
-.pick>.tick{flex:none;display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;margin:4px 0 0}
-.tick input{width:22px;height:22px;min-height:0}
+#manual-box{padding-block:0}
+#manual-box[open]{padding-bottom:var(--pad)}
+#manual-title{font-size:17px}
+#manual-box .box{margin-bottom:8px}
+.results li.pick{display:flex;align-items:flex-start;gap:12px}
+.pick>.tick{flex:none;display:flex;align-items:center;justify-content:flex-start;width:32px;min-height:44px;margin:4px 0 0}
 .pick>button{flex:1;min-width:0}
-.history li{margin-top:6px}
-.entry{padding:12px 0}
+.low{color:var(--warn);font-weight:600}
+.history li{margin-top:8px}
+#pl-list h2,#pl-list h3{margin:24px 0 0}
+.entry{padding:14px 0}
+.tag{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:8px;background:var(--ink);color:var(--on-ink);font-size:13px;font-weight:600}
 .entry>b,.entry>.eyebrow{display:block}
-.entry>button{margin-top:8px}
-details>summary{cursor:pointer;padding:12px 0}
-.pt .card{border-bottom:1px solid var(--line)}
-.pt h4{margin:12px 0 0}
-.pt .g{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:6px;padding:5px 4px;font-size:12px}
+.entry>button{margin-top:10px}
+.entry>button+p{margin-top:12px}
+.entry details li{padding:12px 0}
+.entry details[open]{padding-bottom:12px}
+.entry details+button,.entry div>button{margin-top:12px}
+
+.pt #pt-q{margin-bottom:10px}
+.pt p.muted{margin-bottom:12px}
+.pt .card+.card{border-top:1px solid var(--line)}
+.pt h4{margin:16px 0 4px}
+.pt .g{display:grid;grid-template-columns:minmax(0,1fr) 72px 62px 66px;gap:8px;padding:6px 0;overflow-wrap:break-word;font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
 .pt .g span+span{text-align:right}
-.pt .s{font-weight:600;padding:10px 4px 2px}
-.pt .part{margin-top:14px;padding:4px;background:var(--soft);font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted)}
-.pt .hint{color:var(--muted);font-size:12px;font-weight:400}
+.pt .s{font-weight:600;padding:12px 0 2px}
+.pt .part{margin-top:14px;padding:7px 10px;border-radius:8px;background:var(--soft);font-size:13px;font-weight:600;color:var(--muted)}
+.pt .hint{color:var(--muted);font-size:13px;font-weight:400}
 .pt details.line{border-top:1px solid var(--line)}
-.pt details.line>summary{list-style:none;padding:4px 0}
-.pt details.line>summary::-webkit-details-marker{display:none}
-.pt details.line[open]{background:var(--soft)}
+.pt details.line>summary{display:block;min-height:0;padding:4px 0}
+.pt details.line>summary::after{content:none}
+.pt .g.hint{font-size:12px;letter-spacing:-.01em}
+.pt summary .hint{white-space:nowrap}
+.pt .card button{margin:8px 0 4px}
 .pt .old{color:var(--muted)}
-.pt .how{margin:2px 0 8px;border:1px solid var(--line);border-radius:6px}
-.pt .how .g{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.pt .how{margin:2px 0 10px;padding:0 10px;background:var(--soft);border-radius:8px}
+.pt .how .g{grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line)}
 .pt .how .g:first-child{border-top:0;color:var(--muted)}
 .pt .how .best{font-weight:600}
+
+@media (min-width:760px){
+.row button{flex:none}
+.stack>*{max-width:480px}
+.pt .g{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}
+.pt .how .g{grid-template-columns:minmax(0,1fr) auto}
+:root{--pad:24px;--gap:16px}
+main{padding-bottom:72px}
+h1{font-size:26px}
+.hero:has(.media){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.photo{height:380px}
+.pair{grid-template-columns:1fr 1fr;gap:32px}
+nav{max-width:420px}
+#search .bar{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:8px;align-items:center;background:var(--bg);padding:8px 0 12px}
+.find{position:relative;padding:0}
+.find svg{top:13px}
+.bar>div+div{margin:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -120,19 +216,27 @@ details>summary{cursor:pointer;padding:12px 0}
 
   <div id="app" hidden>
     <header>
-      <button class="link" id="back" hidden>‹ Назад</button>
-      <span class="name" id="app-title">Карточки</span>
-      <button class="link" id="to-prices" hidden>Цены</button>
-      <button class="link" id="to-admin" hidden>Кто может входить</button>
+      <button class="link" id="back" hidden>Назад</button>
+      <span class="name" id="app-title">Карточки NOMADO</span>
       <button class="link" id="logout">Выйти</button>
     </header>
+    <nav id="tabs" aria-label="Разделы" hidden>
+      <button id="to-search">Карточки</button>
+      <button id="to-prices" hidden>Цены</button>
+      <button id="to-admin" hidden>Доступ</button>
+    </nav>
     <p id="app-error" class="error" role="alert"></p>
 
     <section id="search">
-      <label for="q">Название, бренд или название по-корейски</label>
-      <input id="q" type="search" autocomplete="off" enterkeyhint="search">
-      <div class="block"><label for="group">Тип товара</label><select id="group"><option value="">Все типы</option></select></div>
-      <p id="search-status" class="muted small block" aria-live="polite"></p>
+      <div class="bar">
+        <div class="find">
+          <label class="sr" for="q">Название, бренд или название по-корейски</label>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
+          <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Название, бренд, по-корейски">
+        </div>
+        <div><label class="sr" for="group">Тип товара</label><span class="select"><select id="group"><option value="">Все типы</option></select></span></div>
+      </div>
+      <p id="search-status" class="muted small" aria-live="polite"></p>
       <ul id="results" class="results"></ul>
       <div id="brands"></div>
     </section>
@@ -141,11 +245,11 @@ details>summary{cursor:pointer;padding:12px 0}
 
     <section id="prices" hidden>
       <h1>Цены</h1>
-      <div class="block">
+      <div class="panel">
         <h2>Реестр прайсов</h2>
         <p class="muted small">Сохраните новый прайс в реестр — цены от этого не меняются. Потом посмотрите, что изменится, и примените нужный. Чтобы вернуть прежние цены, примените прежний прайс.</p>
         <form id="pl-form" class="stack box" novalidate>
-          <div><label for="pl-supplier">Чей прайс</label><select id="pl-supplier"></select></div>
+          <div><label for="pl-supplier">Чей прайс</label><span class="select"><select id="pl-supplier"></select></span></div>
           <div><label for="pl-date">Дата прайса</label><input id="pl-date" type="date"></div>
           <div><label for="pl-file">Файл Excel (.xlsx, до 15 МБ)</label><input id="pl-file" type="file" accept=".xlsx"></div>
           <button class="primary">Сохранить в реестр</button>
@@ -154,7 +258,7 @@ details>summary{cursor:pointer;padding:12px 0}
         <p id="pl-done" class="small" role="status"></p>
         <div id="pl-list"></div>
       </div>
-      <details id="manual-box">
+      <details id="manual-box" class="panel">
         <summary id="manual-title">Заданные вручную</summary>
         <p class="muted small">Все цены, заданные вручную. Одну цену меняют в товаре — нажмите на него. Несколько сразу — отметьте галочками.</p>
         <p id="price-status" class="muted small" aria-live="polite"></p>
@@ -171,7 +275,7 @@ details>summary{cursor:pointer;padding:12px 0}
         <p id="bulk-status" class="small" role="status"></p>
         <ul id="price-list" class="results"></ul>
       </details>
-      <div class="block pt">
+      <div class="panel pt">
         <h2>Таблица закупочных цен</h2>
         <p class="muted small">Внутренние данные, только для просмотра. Нажмите на товар, затем на строку, чтобы увидеть прежние цены.</p>
         <p id="pt-note" class="warn small" hidden></p>
@@ -184,7 +288,7 @@ details>summary{cursor:pointer;padding:12px 0}
 
     <section id="admin" hidden>
       <h1>Кто может входить</h1>
-      <form id="add-form" class="stack box" novalidate>
+      <form id="add-form" class="stack panel" novalidate>
         <div><label for="new-name">Имя</label><input id="new-name" autocomplete="off" maxlength="80" required></div>
         <div><label for="new-email">Почта</label><input id="new-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></div>
         <button class="primary">Добавить</button>
@@ -347,10 +451,12 @@ function route() {
   if (!$("search").hidden && current !== "search") searchScroll = window.scrollY;
   for (const name of ["search", "card", "admin", "prices"]) $(name).hidden = name !== current;
   if (current !== "card") { fromPrices = current === "prices"; pick = null; }
-  $("back").hidden = current === "search";
-  $("app-title").textContent = current === "search" ? "Карточки" : "";
-  $("to-admin").hidden = current !== "search" || !me.admin;
-  $("to-prices").hidden = current !== "search" || !me.prices;
+  $("back").hidden = current !== "card";
+  $("app-title").hidden = current === "card";
+  $("to-admin").hidden = !me.admin;
+  $("to-prices").hidden = !me.prices;
+  $("tabs").hidden = current === "card" || !(me.admin || me.prices);
+  for (const name of ["search", "prices", "admin"]) $("to-" + name).setAttribute("aria-current", name === current ? "page" : "false");
   $("app-error").textContent = "";
   window.scrollTo(0, current === "search" ? searchScroll : 0);
   if (current === "search") loadCatalog();
@@ -360,6 +466,7 @@ function route() {
 }
 addEventListener("hashchange", route);
 $("back").addEventListener("click", () => { location.hash = fromPrices && !$("card").hidden ? "prices" : ""; });
+$("to-search").addEventListener("click", () => { location.hash = ""; });
 $("to-prices").addEventListener("click", () => { location.hash = "prices"; });
 $("to-admin").addEventListener("click", () => { location.hash = "admin"; });
 
@@ -412,11 +519,13 @@ async function loadCatalog() {
   }
 }
 
-function resultRow(item, no) {
-  const button = el("button", { type: "button" },
-    el("span", { className: "eyebrow", textContent: [item.brand, item.type].filter(Boolean).join(" · ") }),
-    el("b", { textContent: no + ". " + (item.title || "") }),
-    item.title_ko ? el("span", { className: "eyebrow", lang: "ko", textContent: item.title_ko }) : null);
+function resultRow(item, no, inBrand) {
+  const button = el("button", { type: "button", className: "item" },
+    el("span", { className: "no", textContent: no }),
+    el("span", {},
+      el("b", { textContent: item.title || "" }),
+      el("span", { className: "eyebrow", textContent: [inBrand ? "" : item.brand, item.type].filter(Boolean).join(" · ") }),
+      item.title_ko ? el("span", { className: "eyebrow", lang: "ko", textContent: item.title_ko }) : null));
   button.addEventListener("click", () => { location.hash = "card/" + item.id; });
   return el("li", {}, button);
 }
@@ -436,11 +545,11 @@ function showBrands() {
   $("brands").replaceChildren(...sorted.map((brand) => {
     const first = before + 1;
     before += brand.items.length;
-    const box = el("details", { className: "brand" }, el("summary", { textContent: brand.name + " · " + brand.items.length }));
+    const box = el("details", { className: "brand" }, el("summary", {}, brand.name, el("span", { className: "n", textContent: brand.items.length })));
     box.addEventListener("toggle", () => {
       if (!box.open || box.childElementCount > 1) return;
       const items = brand.items.sort((a, b) => (a.title || "").localeCompare(b.title || "", "ru"));
-      box.append(el("ul", { className: "results" }, ...items.map((item, i) => resultRow(item, first + i))));
+      box.append(el("ul", { className: "results" }, ...items.map((item, i) => resultRow(item, first + i, true))));
     });
     return box;
   }));
@@ -473,7 +582,7 @@ let cardNo = 0;
 async function openCard(id, selected, message) {
   if (location.hash !== "#card/" + id) return; // ответ пришёл, когда открыта уже другая страница
   const no = ++cardNo;
-  if (!selected) $("card").replaceChildren(el("p", { className: "muted", textContent: "Загружаем карточку…" }));
+  if (!selected) $("card").replaceChildren(el("p", { className: "muted panel", textContent: "Загружаем карточку…" }));
   try {
     const [r, own] = await Promise.all([
       api("card", { id }),
@@ -492,7 +601,7 @@ function bullets(items) {
   return el("ul", { className: "bullets" }, ...items.map((t) => el("li", { textContent: t })));
 }
 function block(title, className, ...children) {
-  return el("section", { className: "block " + className }, el("h2", { textContent: title }), ...children);
+  return el("section", { className: ("panel " + className).trim() }, el("h2", { textContent: title }), ...children);
 }
 
 const dayMonth = (iso) => iso.slice(8, 10) + "." + iso.slice(5, 7);
@@ -507,7 +616,8 @@ function promoForm(cardId) {
   const status = el("p", { className: "small" });
   status.setAttribute("role", "status");
   const clear = el("button", { type: "button", textContent: "Снять акцию" });
-  const form = el("form", { className: "stack box promo-form", noValidate: true },
+  const form = el("form", { className: "stack panel", noValidate: true },
+    el("h2", { textContent: "Акция" }),
     head,
     el("div", {}, el("label", { htmlFor: "promo-amount", textContent: "Акционная цена, ₩" }), amount),
     el("div", {}, el("label", { htmlFor: "promo-ends", textContent: "Действует до (можно не указывать)" }), ends),
@@ -558,7 +668,8 @@ function manualForm(cardId, own) {
   const clear = el("button", { type: "button", textContent: "Вернуть расчётную" });
   const save = el("button", { className: "primary", textContent: "Сохранить цену" });
   const log = el("div", {});
-  const form = el("form", { className: "stack box promo-form", noValidate: true },
+  const form = el("form", { className: "stack panel", noValidate: true },
+    el("h2", { textContent: "Ручная цена" }),
     el("div", {}, el("label", { htmlFor: "manual-amount", textContent: "Наша цена вручную, ₩" }), amount),
     calc, below, author,
     el("label", { className: "check" }, all, "Все оттенки того же объёма"),
@@ -608,15 +719,16 @@ function manualForm(cardId, own) {
 }
 
 function renderCard(c, own, selected, message) {
-  const parts = [
+  const media = el("div", { className: "media" });
+  const info = el("div", { className: "info" },
     el("p", { className: "eyebrow", textContent: [c.brand, c.type].filter(Boolean).join(" · ") }),
     el("h1", { textContent: c.title || "" }),
-    c.title_ko ? el("p", { className: "muted small", lang: "ko", textContent: c.title_ko }) : null,
-  ];
+    c.title_ko ? el("p", { className: "muted small", lang: "ko", textContent: c.title_ko }) : null);
+  const parts = [el("section", { className: "panel hero" }, c.photos.length ? media : null, info)];
 
   if (c.photos.length) {
     const main = el("img", { src: c.photos[0], alt: c.title || "" });
-    parts.push(el("div", { className: "photo" }, main));
+    media.append(el("div", { className: "photo" }, main));
     if (c.photos.length > 1) {
       const thumbs = c.photos.map((url, i) => {
         const b = el("button", { type: "button", ariaLabel: "Фото " + (i + 1) }, el("img", { src: url, alt: "", loading: "lazy" }));
@@ -627,14 +739,14 @@ function renderCard(c, own, selected, message) {
         });
         return b;
       });
-      parts.push(el("div", { className: "thumbs" }, ...thumbs));
+      media.append(el("div", { className: "thumbs" }, ...thumbs));
     }
   }
 
   const price = el("p", { className: "price" });
   const volume = el("p", { className: "muted" });
   const until = el("p", { className: "until" });
-  parts.push(price, until, volume);
+  info.append(price, until, volume);
   const options = c.options;
   const differs = (field) => new Set(options.map((o) => o[field] || "")).size > 1;
   const byShade = differs("shade"), byVolume = differs("volume");
@@ -663,15 +775,15 @@ function renderCard(c, own, selected, message) {
     const group = el("div", { className: "options" }, ...buttons);
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", byShade ? "Оттенки" : "Объёмы");
-    parts.push(group);
+    info.append(group);
   }
   choose(Math.max(0, options.findIndex((o) => selected && sameVariant(o, selected))));
   if (c.consultant_pitch) parts.push(block("Что сказать клиенту", "pitch", el("p", { textContent: c.consultant_pitch })));
 
   const suits = [["Тип кожи и волос", c.suits.skin_or_hair_types], ["Задачи", c.suits.concerns]]
     .filter(([, items]) => items.length)
-    .flatMap(([title, items]) => [el("p", { className: "sub", textContent: title }), bullets(items)]);
-  parts.push(block("Кому подходит", "", ...(suits.length ? suits : [el("p", { className: "muted", textContent: "Нет данных." })])));
+    .map(([title, items]) => el("div", {}, el("p", { className: "sub", textContent: title }), bullets(items)));
+  parts.push(block("Кому подходит", "", suits.length ? el("div", { className: "pair" }, ...suits) : el("p", { className: "muted", textContent: "Нет данных." })));
   parts.push(block("Предупреждения", "warn", c.cautions.length ? bullets(c.cautions) : el("p", { textContent: "Нет данных." })));
 
   // ручная цена и акция — в самом низу, после всех текстов
@@ -708,7 +820,7 @@ async function loadPrices() {
         el("b", { textContent: item.title || item.id }),
         el("span", { className: "eyebrow", textContent: [item.shade, item.volume].filter(Boolean).join(" · ") }),
         el("span", { className: "eyebrow", textContent: money(item) + (item.calc ? " · расчётная " + money(item.calc) : " · расчётной нет") }),
-        below ? el("span", { className: "eyebrow", textContent: "Ручная цена ниже расчётной." }) : null,
+        below ? el("span", { className: "eyebrow low", textContent: "Ручная цена ниже расчётной." }) : null,
         item.found ? null : el("span", { className: "eyebrow", textContent: "Этого варианта больше нет в карточке, цена не действует." }),
         el("span", { className: "eyebrow", textContent: item.updated_by + ", " + moment(item.updated_at) }));
       button.addEventListener("click", () => { pick = item.found ? item : null; location.hash = "card/" + item.id; });
@@ -874,9 +986,10 @@ async function loadPriceTable() {
 const amountText = (v, cur) => v === null || v === undefined ? "—" : Array.isArray(v) ? v.map((x) => amountText(x, cur)).join(" / ")
   : typeof v === "number" ? (cur === "USD" ? "$" + v : v.toLocaleString("ru-RU") + " ₩") : String(v);
 const fullDay = (d) => (d ? d.split("-").reverse().join(".") : "—");
+const shortDay = (d) => (d ? fullDay(d).slice(0, 6) + d.slice(2, 4) : "—");
 const span = (text) => el("span", { textContent: text });
 const gridRow = (cls, ...cells) => el("div", { className: "g " + cls }, ...cells.map(span));
-const priceLine = (name, r) => gridRow("", name, amountText(r.price, r.currency), amountText(r.sale, r.currency), fullDay(r.date));
+const priceLine = (name, r) => gridRow("", name, amountText(r.price, r.currency), amountText(r.sale, r.currency), shortDay(r.date));
 
 // Как образовалась наша цена: выбранный вариант (самый дешёвый, он первый) и остальные по возрастанию
 function priceOrigin(r) {
@@ -1089,7 +1202,7 @@ function registryEntry(supplier, entry) {
   const name = base ? "Прайс с компьютера" + (entry.made ? " (данные от " + fullDay(entry.made) + ")" : "") : listName(entry);
   const item = el("li", { className: "entry" }, ...[
     el("b", { textContent: name }),
-    el("span", { className: "eyebrow", textContent: STATUS[entry.status] }),
+    el("span", { className: entry.status === "active" ? "tag" : "eyebrow", textContent: STATUS[entry.status] }),
     base ? null : el("span", { className: "eyebrow", textContent: "Загрузил " + entry.uploaded_by + ", " + moment(entry.uploaded_at) }),
     entry.applied_at ? el("span", { className: "eyebrow", textContent: "Применил " + entry.applied_by + ", " + moment(entry.applied_at) }) : null,
   ].filter(Boolean));
