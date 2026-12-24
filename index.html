@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nlU4gqW74nDsGLazp021WCNVY/Fruk20jFqcmbGqrJw='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BT6I7qtGHjjuCIfglOBjuqbKNXtu7rm3K+8THZkJTDs='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
 :root{--bg:#fff;--soft:#f6f6f7;--text:#181b1f;--muted:#5b6066;--line:#e2e3e6;--brand:#1f3cc4;--on-brand:#fff;--tint:#f1f4ff;--warn:#8a5200;--warn-bg:#fff6e5;--bad:#b3261e}
@@ -70,6 +70,23 @@ ul{margin:0;padding:0;list-style:none}
 .results li.flag button{background:var(--warn-bg);color:var(--warn);padding:12px 8px}
 .results li.flag .eyebrow{color:inherit}
 .history li{margin-top:6px}
+details>summary{cursor:pointer;padding:12px 0}
+.pt .card{border-bottom:1px solid var(--line)}
+.pt h4{margin:12px 0 0}
+.pt .g{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:6px;padding:5px 4px;font-size:12px}
+.pt .g span+span{text-align:right}
+.pt .s{font-weight:600;padding:10px 4px 2px}
+.pt .part{margin-top:14px;padding:4px;background:var(--soft);font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted)}
+.pt .hint{color:var(--muted);font-size:12px;font-weight:400}
+.pt details.line{border-top:1px solid var(--line)}
+.pt details.line>summary{list-style:none;padding:4px 0}
+.pt details.line>summary::-webkit-details-marker{display:none}
+.pt details.line[open]{background:var(--soft)}
+.pt .old{color:var(--muted)}
+.pt .how{margin:2px 0 8px;border:1px solid var(--line);border-radius:6px}
+.pt .how .g{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.pt .how .g:first-child{border-top:0;color:var(--muted)}
+.pt .how .best{font-weight:600}
 </style>
 </head>
 <body>
@@ -112,9 +129,20 @@ ul{margin:0;padding:0;list-style:none}
 
     <section id="prices" hidden>
       <h1>Цены</h1>
-      <p class="muted small">Все цены, заданные вручную. Чтобы изменить, откройте товар.</p>
-      <p id="price-status" class="muted small block" aria-live="polite"></p>
-      <ul id="price-list" class="results"></ul>
+      <details id="manual-box">
+        <summary id="manual-title">Заданные вручную</summary>
+        <p class="muted small">Все цены, заданные вручную. Чтобы изменить, откройте товар.</p>
+        <p id="price-status" class="muted small" aria-live="polite"></p>
+        <ul id="price-list" class="results"></ul>
+      </details>
+      <div class="block pt">
+        <h2>Таблица закупочных цен</h2>
+        <p class="muted small">Внутренние данные, только для просмотра. Нажмите на товар, затем на строку, чтобы увидеть прежние цены.</p>
+        <label for="pt-q">Бренд, название, номер карточки, артикул или штрихкод</label>
+        <input id="pt-q" type="search" autocomplete="off" enterkeyhint="search">
+        <p id="pt-status" class="muted small" aria-live="polite"></p>
+        <div id="pt-list"></div>
+      </div>
     </section>
 
     <section id="admin" hidden>
@@ -196,6 +224,7 @@ async function api(action, params) {
 
 /* ---------- вход ---------- */
 function showLogin(message) {
+  forgetPriceTable();
   $("app").hidden = true;
   $("login").hidden = false;
   $("email-form").hidden = false;
@@ -213,6 +242,8 @@ function signOut(message) {
   for (const id of ["q", "code", "new-name", "new-email"]) $(id).value = "";
   $("search-status").textContent = "";
   $("price-status").textContent = "";
+  $("manual-title").textContent = "Заданные вручную";
+  $("manual-box").open = false;
   history.replaceState(null, "", location.pathname);
   showLogin(message);
 }
@@ -283,7 +314,7 @@ function route() {
   window.scrollTo(0, 0);
   if (current === "card") openCard(id);
   if (current === "admin") loadPeople();
-  if (current === "prices") loadPrices();
+  if (current === "prices") { loadPrices(); loadPriceTable(); }
 }
 addEventListener("hashchange", route);
 $("back").addEventListener("click", () => { location.hash = fromPrices && !$("card").hidden ? "prices" : ""; });
@@ -548,11 +579,16 @@ function renderCard(c, own, selected, message) {
 /* ---------- ручные цены списком ---------- */
 async function loadPrices() {
   $("price-list").replaceChildren();
+  $("manual-title").textContent = "Заданные вручную";
   $("price-status").textContent = "Загружаем…";
   try {
+    const no = ++priceListNo;
     const r = await api("prices_list");
-    if (!r) return;
+    if (!r || no !== priceListNo) return;
     $("price-status").textContent = r.items.length ? "" : "Пока ни одной цены не задано вручную.";
+    $("manual-title").textContent = "Заданные вручную: " + r.items.length;
+    // короткий список и список с тем, что требует внимания, раскрыты сразу
+    $("manual-box").open = r.items.length <= 3 || r.items.some((item) => !item.found || isBelow(item, item.calc));
     $("price-list").replaceChildren(...r.items.map((item) => {
       const below = isBelow(item, item.calc);
       const button = el("button", { type: "button" },
@@ -579,6 +615,99 @@ async function loadPrices() {
     showError(e);
   }
 }
+
+/* ---------- таблица закупочных цен ---------- */
+// Только в памяти: при выходе стирается, в хранилище браузера не пишется.
+let priceTable = null, priceTableNo = 0, priceListNo = 0;
+function forgetPriceTable() {
+  priceTable = null;
+  priceTableNo++; // ответ, который ещё в пути, будет выброшен
+  priceListNo++;
+  $("pt-list").replaceChildren();
+  $("pt-status").textContent = "";
+  $("pt-q").value = "";
+}
+
+async function loadPriceTable() {
+  if (priceTable) return;
+  const no = ++priceTableNo;
+  $("pt-status").textContent = "Загружаем…";
+  try {
+    const r = await api("prices_table");
+    if (!r || no !== priceTableNo) return;
+    const file = await fetch(r.url, { cache: "no-store" });
+    if (!file.ok) throw new Error("Не получилось загрузить таблицу. Откройте «Цены» ещё раз.");
+    const cards = await file.json();
+    if (no !== priceTableNo) return;
+    priceTable = cards;
+    showPriceTable();
+  } catch (e) {
+    if (no === priceTableNo) $("pt-status").textContent = e.message;
+  }
+}
+
+const amountText = (v, cur) => v === null || v === undefined ? "—" : Array.isArray(v) ? v.map((x) => amountText(x, cur)).join(" / ")
+  : typeof v === "number" ? (cur === "USD" ? "$" + v : v.toLocaleString("ru-RU") + " ₩") : String(v);
+const fullDay = (d) => (d ? d.split("-").reverse().join(".") : "—");
+const span = (text) => el("span", { textContent: text });
+const gridRow = (cls, ...cells) => el("div", { className: "g " + cls }, ...cells.map(span));
+const priceLine = (name, r) => gridRow("", name, amountText(r.price, r.currency), amountText(r.sale, r.currency), fullDay(r.date));
+
+// Как образовалась наша цена: выбранный вариант (самый дешёвый, он первый) и остальные по возрастанию
+function priceOrigin(r) {
+  const lines = r.note.split("\n").map((text, i) => {
+    const other = text.match(/^Другой вариант: (.+?) — (.+)$/);
+    return other ? gridRow("", other[2], other[1]) : gridRow("best", text + (i ? "" : " · берём"), amountText(r.price, r.currency));
+  });
+  return el("div", { className: "how" }, gridRow("", "Как образовалась наша цена", "Цена"), ...lines);
+}
+
+function priceCard(card) {
+  const out = [el("p", { className: "hint", textContent: "Таблица обновлена " + fullDay(card.updated) })];
+  const open = el("button", { type: "button", textContent: "Открыть товар" });
+  open.addEventListener("click", () => { pick = null; location.hash = "card/" + card.id; });
+  out.push(open);
+  const variants = [...new Set(card.rows.map((r) => r.row_id))];
+  for (const id of variants) {
+    const rows = card.rows.filter((r) => r.row_id === id);
+    const name = [rows[0].volume, rows[0].shade].filter(Boolean).join(", ");
+    if (variants.length > 1 || name) out.push(el("h4", { textContent: name || id }));
+    out.push(gridRow("hint", "Тип и уровень", "Цена", "Акция", "Обновлено"));
+    let last = "", part = "";
+    for (const r of rows) {
+      if (r.supplier !== "NOMADO" && typeof r.price === "string" && typeof r.sale === "string") continue; // цены нет — строку не показываем
+      const next = r.buy ? "Наш закуп" : "Продажа конечному покупателю";
+      if (next !== part) out.push(el("div", { className: "part", textContent: next }));
+      part = next;
+      if (r.supplier !== last) out.push(el("div", { className: "s" }, r.supplier,
+        r.article ? el("span", { className: "hint", textContent: " " + r.code + " " + r.article }) : null));
+      last = r.supplier;
+      const old = r.history.length ? r.history.map((h) => priceLine("было", h))
+        : [el("div", { className: "g", textContent: "Прежних цен пока нет" })];
+      out.push(el("details", { className: "line" }, el("summary", {}, priceLine(r.label, r)), el("div", { className: "old" }, ...old)));
+      if (r.note) out.push(priceOrigin(r));
+    }
+  }
+  return out;
+}
+
+function showPriceTable() {
+  if (!priceTable) return;
+  const words = $("pt-q").value.toLowerCase().split(" ").filter(Boolean);
+  const found = priceTable.filter((c) => words.every((w) => c.find.includes(w)));
+  const updated = priceTable.reduce((a, c) => (c.updated > a ? c.updated : a), "");
+  $("pt-status").textContent = "Таблица обновлена " + fullDay(updated) + ". Найдено: " + found.length +
+    (found.length > 100 ? ", показаны первые 100" : "");
+  $("pt-list").replaceChildren(...found.slice(0, 100).map((c) => {
+    const box = el("details", { className: "card" },
+      el("summary", {}, c.name + " ", el("span", { className: "hint", textContent: c.id })));
+    box.addEventListener("toggle", () => {
+      if (box.open && box.childElementCount === 1) box.append(el("div", {}, ...priceCard(c)));
+    });
+    return box;
+  }));
+}
+$("pt-q").addEventListener("input", showPriceTable);
 
 /* ---------- админка ---------- */
 const when = (iso) => iso ? "Заходил " + new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Ещё не заходил";
