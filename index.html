@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bHNGJHzNkNwpjGoJ95WW7pOtq0JleYTRbCFC57ZWMFQ='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qqd8yKbkKBDmQUDuQmYc3HU3hwlmkpAhhyFG1hb6yLU='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
 :root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--say:#14171a;--on-say:#f5f6f8;--say-head:#b9bfc6;--warn:#7a4a00;--warn-bg:#fff4df;--bad:#b3261e;--r:16px;--gap:12px;--pad:16px}
@@ -154,7 +154,14 @@ form.panel h2{margin:0}
 .entry details[open]{padding-bottom:12px}
 .entry details+button,.entry div>button{margin-top:12px}
 
-.pt #pt-q{margin-bottom:10px}
+.pt .find{position:relative;background:none;padding:0;margin-bottom:10px}
+.pt .find svg{top:13px}
+.pt .no{flex:none;min-width:32px;font-size:14px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.pt .card>summary{align-items:baseline;padding:12px 0;line-height:1.35}
+.pt .card>summary::after{align-self:flex-start;margin-top:5px}
+.pt .card[open]>summary::after{margin-top:7px}
+.pt .card .eyebrow{margin-top:2px;font-weight:400}
+.pt .brand[open]>div{border-top:1px solid var(--line)}
 .pt p.muted{margin-bottom:12px}
 .pt .card+.card{border-top:1px solid var(--line)}
 .pt h4{margin:16px 0 4px}
@@ -280,7 +287,10 @@ nav{max-width:420px}
         <p class="muted small">Внутренние данные, только для просмотра. Нажмите на товар, затем на строку, чтобы увидеть прежние цены.</p>
         <p id="pt-note" class="warn small" hidden></p>
         <label for="pt-q">Бренд, название, номер карточки, артикул или штрихкод</label>
-        <input id="pt-q" type="search" autocomplete="off" enterkeyhint="search">
+        <div class="find">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
+          <input id="pt-q" type="search" autocomplete="off" enterkeyhint="search">
+        </div>
         <p id="pt-status" class="muted small" aria-live="polite"></p>
         <div id="pt-list"></div>
       </div>
@@ -530,29 +540,33 @@ function resultRow(item, no, inBrand) {
   return el("li", {}, button);
 }
 
-function showBrands() {
-  $("brands").hidden = typed();
-  if (!catalog) return;
-  const group = $("group").value, brands = new Map();
-  for (const item of catalog) {
-    if (group && item.group !== group) continue;
+// Бренды по алфавиту; товары бренда рисуются при открытии, номера идут подряд по всем брендам
+function brandList(all, title, rows) {
+  const brands = new Map();
+  for (const item of all) {
     const name = item.brand || "Бренд не указан", key = name.toLowerCase();
     if (!brands.has(key)) brands.set(key, { name, items: [] });
     brands.get(key).items.push(item);
   }
-  const sorted = [...brands.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
-  let before = 0; // номера идут подряд по всем брендам
-  $("brands").replaceChildren(...sorted.map((brand) => {
+  let before = 0;
+  return [...brands.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })).map((brand) => {
     const first = before + 1;
     before += brand.items.length;
     const box = el("details", { className: "brand" }, el("summary", {}, brand.name, el("span", { className: "n", textContent: brand.items.length })));
     box.addEventListener("toggle", () => {
       if (!box.open || box.childElementCount > 1) return;
-      const items = brand.items.sort((a, b) => (a.title || "").localeCompare(b.title || "", "ru"));
-      box.append(el("ul", { className: "results" }, ...items.map((item, i) => resultRow(item, first + i, true))));
+      box.append(rows(brand.items.sort((a, b) => title(a).localeCompare(title(b), "ru")), first));
     });
     return box;
-  }));
+  });
+}
+
+function showBrands() {
+  $("brands").hidden = typed();
+  if (!catalog) return;
+  const group = $("group").value;
+  $("brands").replaceChildren(...brandList(catalog.filter((item) => !group || item.group === group), (item) => item.title || "",
+    (items, first) => el("ul", { className: "results" }, ...items.map((item, i) => resultRow(item, first + i, true)))));
 }
 
 async function search() {
@@ -1029,21 +1043,30 @@ function priceCard(card) {
   return out;
 }
 
+function priceRow(card, no) {
+  const box = el("details", { className: "card" },
+    el("summary", {}, el("span", { className: "no", textContent: no }), el("span", {}, card.name, el("span", { className: "eyebrow", textContent: card.id }))));
+  box.addEventListener("toggle", () => {
+    if (box.open && box.childElementCount === 1) box.append(el("div", {}, ...priceCard(card)));
+  });
+  return box;
+}
+
 function showPriceTable() {
   if (!priceTable) return;
   const words = $("pt-q").value.toLowerCase().split(" ").filter(Boolean);
-  const found = priceTable.filter((c) => words.every((w) => c.find.includes(w)));
   const updated = priceTable.reduce((a, c) => (c.updated > a ? c.updated : a), "");
-  $("pt-status").textContent = "Таблица обновлена " + fullDay(updated) + ". Найдено: " + found.length +
+  const status = "Таблица обновлена " + fullDay(updated) + ". ";
+  if (!words.length) {
+    $("pt-status").textContent = status + "Товаров: " + priceTable.length;
+    $("pt-list").replaceChildren(...brandList(priceTable, (c) => c.name,
+      (items, first) => el("div", {}, ...items.map((c, i) => priceRow(c, first + i)))));
+    return;
+  }
+  const found = priceTable.filter((c) => words.every((w) => c.find.includes(w))).sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  $("pt-status").textContent = status + (found.length ? "Найдено: " + found.length : "Ничего не нашли.") +
     (found.length > 100 ? ", показаны первые 100" : "");
-  $("pt-list").replaceChildren(...found.slice(0, 100).map((c) => {
-    const box = el("details", { className: "card" },
-      el("summary", {}, c.name + " ", el("span", { className: "hint", textContent: c.id })));
-    box.addEventListener("toggle", () => {
-      if (box.open && box.childElementCount === 1) box.append(el("div", {}, ...priceCard(c)));
-    });
-    return box;
-  }));
+  $("pt-list").replaceChildren(...found.slice(0, 100).map((c, i) => priceRow(c, i + 1)));
 }
 $("pt-q").addEventListener("input", showPriceTable);
 
