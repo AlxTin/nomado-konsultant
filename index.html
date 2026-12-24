@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k94JEeJO5zvVWbKpYqJHPOp5TCSCrZtu5gs42jUeWpE='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nlU4gqW74nDsGLazp021WCNVY/Fruk20jFqcmbGqrJw='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
 :root{--bg:#fff;--soft:#f6f6f7;--text:#181b1f;--muted:#5b6066;--line:#e2e3e6;--brand:#1f3cc4;--on-brand:#fff;--tint:#f1f4ff;--warn:#8a5200;--warn-bg:#fff6e5;--bad:#b3261e}
@@ -15,7 +15,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}
 main{max-width:560px;margin:0 auto;padding:0 16px 48px}
-header{display:flex;align-items:center;gap:8px;min-height:56px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:56px}
 header .name{font-weight:700;margin-right:auto}
 h1{font-size:22px;line-height:1.3;margin:0}
 h2{font-size:17px;margin:0 0 8px}
@@ -67,6 +67,9 @@ ul{margin:0;padding:0;list-style:none}
 .people button{flex:none}
 .people .off b{color:var(--muted)}
 .box{background:var(--soft);border-radius:12px;padding:14px;margin:8px 0 16px}
+.results li.flag button{background:var(--warn-bg);color:var(--warn);padding:12px 8px}
+.results li.flag .eyebrow{color:inherit}
+.history li{margin-top:6px}
 </style>
 </head>
 <body>
@@ -92,6 +95,7 @@ ul{margin:0;padding:0;list-style:none}
     <header>
       <button class="link" id="back" hidden>‹ Назад</button>
       <span class="name" id="app-title">Карточки</span>
+      <button class="link" id="to-prices" hidden>Цены</button>
       <button class="link" id="to-admin" hidden>Кто может входить</button>
       <button class="link" id="logout">Выйти</button>
     </header>
@@ -105,6 +109,13 @@ ul{margin:0;padding:0;list-style:none}
     </section>
 
     <article id="card" hidden></article>
+
+    <section id="prices" hidden>
+      <h1>Цены</h1>
+      <p class="muted small">Все цены, заданные вручную. Чтобы изменить, откройте товар.</p>
+      <p id="price-status" class="muted small block" aria-live="polite"></p>
+      <ul id="price-list" class="results"></ul>
+    </section>
 
     <section id="admin" hidden>
       <h1>Кто может входить</h1>
@@ -138,6 +149,7 @@ function el(tag, props, ...children) {
 }
 
 let session = null, me = null, refreshing = null;
+let pick = null, fromPrices = false; // вариант, выбранный в списке цен
 // sessionStorage: вход живёт в своей вкладке и не виден другим вкладкам, в том числе другим сайтам на alxtin.github.io.
 try { session = JSON.parse(sessionStorage.getItem(STORE)); } catch { session = null; }
 
@@ -194,10 +206,13 @@ function showLogin(message) {
 function signOut(message) {
   saveSession(null);
   me = null;
+  pick = null;
+  fromPrices = false;
   // ничего из прошлого входа не остаётся на странице
-  for (const id of ["results", "card", "people"]) $(id).replaceChildren();
+  for (const id of ["results", "card", "people", "price-list"]) $(id).replaceChildren();
   for (const id of ["q", "code", "new-name", "new-email"]) $(id).value = "";
   $("search-status").textContent = "";
+  $("price-status").textContent = "";
   history.replaceState(null, "", location.pathname);
   showLogin(message);
 }
@@ -257,18 +272,22 @@ async function start() {
 function route() {
   if (!me) return;
   const [view, id] = location.hash.slice(1).split("/");
-  const current = view === "card" && id ? "card" : view === "admin" && me.admin ? "admin" : "search";
-  for (const name of ["search", "card", "admin"]) $(name).hidden = name !== current;
+  const current = view === "card" && id ? "card" : view === "admin" && me.admin ? "admin" : view === "prices" && me.prices ? "prices" : "search";
+  for (const name of ["search", "card", "admin", "prices"]) $(name).hidden = name !== current;
+  if (current !== "card") { fromPrices = current === "prices"; pick = null; }
   $("back").hidden = current === "search";
   $("app-title").textContent = current === "search" ? "Карточки" : "";
   $("to-admin").hidden = current !== "search" || !me.admin;
+  $("to-prices").hidden = current !== "search" || !me.prices;
   $("app-error").textContent = "";
   window.scrollTo(0, 0);
   if (current === "card") openCard(id);
   if (current === "admin") loadPeople();
+  if (current === "prices") loadPrices();
 }
 addEventListener("hashchange", route);
-$("back").addEventListener("click", () => { location.hash = ""; });
+$("back").addEventListener("click", () => { location.hash = fromPrices && !$("card").hidden ? "prices" : ""; });
+$("to-prices").addEventListener("click", () => { location.hash = "prices"; });
 $("to-admin").addEventListener("click", () => { location.hash = "admin"; });
 
 const showError = (e) => { $("app-error").textContent = e.message; };
@@ -311,11 +330,16 @@ async function search() {
 /* ---------- карточка ---------- */
 let cardNo = 0;
 async function openCard(id, selected, message) {
+  if (location.hash !== "#card/" + id) return; // ответ пришёл, когда открыта уже другая страница
   const no = ++cardNo;
   if (!selected) $("card").replaceChildren(el("p", { className: "muted", textContent: "Загружаем карточку…" }));
   try {
-    const r = await api("card", { id });
-    if (r && no === cardNo) renderCard(r.card, selected, message);
+    const [r, own] = await Promise.all([
+      api("card", { id }),
+      // раздел «Цены» грузится отдельно: его сбой не должен прятать саму карточку
+      me.prices ? api("prices_card", { id }).catch((e) => { showError(e); return null; }) : null,
+    ]);
+    if (r && me && no === cardNo) renderCard(r.card, own, selected ?? (pick?.id === id ? pick : undefined), message);
   } catch (e) {
     if (no === cardNo) { $("card").replaceChildren(); showError(e); }
   }
@@ -362,7 +386,7 @@ function promoForm(cardId) {
     status.textContent = "";
     try {
       const r = await api(action, { id: cardId, shade: option.shade, volume: option.volume, all_shades: all.checked, ...extra });
-      if (r) await openCard(cardId, option, done(r));
+      if (r) await openCard(cardId, option, { promo: done(r) });
     } catch (e) {
       status.className = "small error";
       status.textContent = e.message;
@@ -377,7 +401,72 @@ function promoForm(cardId) {
   return { form, show, status };
 }
 
-function renderCard(c, selected, message) {
+const moment = (iso) => new Date(iso).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const sameVariant = (a, b) => (a.shade ?? null) === (b.shade ?? null) && (a.volume ?? null) === (b.volume ?? null);
+const isBelow = (manual, calc) => !!manual && !!calc && manual.amount < calc.amount;
+
+// Ручная наша цена — только у тех, кому дано право на цены; права всё равно проверяет сервер.
+function manualForm(cardId, own) {
+  const amount = el("input", { id: "manual-amount", inputMode: "numeric", autocomplete: "off" });
+  const all = el("input", { type: "checkbox" });
+  const calc = el("p", { className: "muted small" });
+  const below = el("p", { className: "warn small", textContent: "Ручная цена ниже расчётной." });
+  const author = el("p", { className: "muted small" });
+  const status = el("p", { className: "small" });
+  status.setAttribute("role", "status");
+  const clear = el("button", { type: "button", textContent: "Вернуть расчётную" });
+  const save = el("button", { className: "primary", textContent: "Сохранить цену" });
+  const log = el("div", {});
+  const form = el("form", { className: "stack box promo-form", noValidate: true },
+    el("div", {}, el("label", { htmlFor: "manual-amount", textContent: "Наша цена вручную, ₩" }), amount),
+    calc, below, author,
+    el("label", { className: "check" }, all, "Все оттенки того же объёма"),
+    el("div", { className: "row" }, save, clear),
+    status, log);
+  let option = null;
+  const value = (n, currency) => (n === null ? "расчётная" : money({ amount: n, currency }));
+  const show = (o) => {
+    option = o;
+    const info = own.options.find((x) => sameVariant(x, o)) || { history: [] };
+    calc.textContent = info.calc ? "Расчётная: " + money(info.calc) : "Расчётной цены нет.";
+    below.hidden = !isBelow(info.manual, info.calc);
+    author.textContent = info.manual ? "Задана вручную: " + info.manual.updated_by + ", " + moment(info.manual.updated_at) : "";
+    amount.value = info.manual ? info.manual.amount : "";
+    status.textContent = "";
+    log.replaceChildren(...(info.history.length ? [
+      el("p", { className: "sub", textContent: "История этого варианта" }),
+      el("ul", { className: "history small" }, ...info.history.map((h) =>
+        el("li", { textContent: moment(h.at) + " · " + h.by + ": " + value(h.old, h.currency) + " → " + value(h.new, h.currency) }))),
+    ] : []));
+  };
+  const send = async (action, o, extra, done) => {
+    status.className = "small";
+    status.textContent = "";
+    save.disabled = clear.disabled = true;
+    const body = { id: cardId, shade: o.shade, volume: o.volume, all_shades: all.checked, ...extra };
+    try {
+      let r = await api(action, body);
+      if (r?.needs_confirm) {
+        const sure = confirm("Новая цена " + money({ amount: body.amount, currency: r.calc.currency }) +
+          " отличается от расчётной (" + money(r.calc) + ") больше чем в 2 раза. Сохранить?");
+        r = sure ? await api(action, { ...body, confirm: true }) : null;
+      }
+      if (r) await openCard(cardId, o, { manual: done });
+    } catch (e) {
+      status.className = "small error";
+      status.textContent = e.message;
+    }
+    save.disabled = clear.disabled = false;
+  };
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    send("prices_set", option, { amount: Number(amount.value.replace(/\s/g, "")) }, "Цена сохранена.");
+  });
+  clear.addEventListener("click", () => send("prices_clear", option, {}, "Вернули расчётную цену."));
+  return { form, show, status };
+}
+
+function renderCard(c, own, selected, message) {
   const parts = [
     el("p", { className: "eyebrow", textContent: [c.brand, c.type].filter(Boolean).join(" · ") }),
     el("h1", { textContent: c.title || "" }),
@@ -411,6 +500,7 @@ function renderCard(c, selected, message) {
   const label = (o, i) => [byShade ? o.shade : "", byVolume ? o.volume : ""].filter(Boolean).join(" · ") || "Вариант " + (i + 1);
   let buttons = [];
   const promo = me.admin && options.some((o) => o.price) ? promoForm(c.id) : null;
+  const manual = own && options.length ? manualForm(c.id, own) : null;
   const choose = (i) => {
     const o = options[i] || {};
     price.textContent = o.price ? money(o.promo || o.price) : "цены нет у поставщиков";
@@ -419,6 +509,7 @@ function renderCard(c, selected, message) {
     price.classList.toggle("sale", !!o.promo);
     until.textContent = o.promo ? (o.promo.ends ? "Акция до " + dayMonth(o.promo.ends) : "Акция") : "";
     if (promo) promo.show(o);
+    if (manual) manual.show(o);
     volume.textContent = [o.volume, o.shade, o.shade_desc].filter(Boolean).join(" · ");
     buttons.forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
   };
@@ -433,10 +524,14 @@ function renderCard(c, selected, message) {
     group.setAttribute("aria-label", byShade ? "Оттенки" : "Объёмы");
     parts.push(group);
   }
-  choose(Math.max(0, options.findIndex((o) => selected && o.shade === selected.shade && o.volume === selected.volume)));
+  choose(Math.max(0, options.findIndex((o) => selected && sameVariant(o, selected))));
+  if (manual) {
+    parts.push(manual.form);
+    manual.status.textContent = message?.manual || "";
+  }
   if (promo) {
     parts.push(promo.form);
-    promo.status.textContent = message || "";
+    promo.status.textContent = message?.promo || "";
   }
 
   if (c.consultant_pitch) parts.push(block("Что сказать клиенту", "pitch", el("p", { textContent: c.consultant_pitch })));
@@ -448,6 +543,41 @@ function renderCard(c, selected, message) {
   parts.push(block("Предупреждения", "warn", c.cautions.length ? bullets(c.cautions) : el("p", { textContent: "Нет данных." })));
 
   $("card").replaceChildren(...parts.filter(Boolean));
+}
+
+/* ---------- ручные цены списком ---------- */
+async function loadPrices() {
+  $("price-list").replaceChildren();
+  $("price-status").textContent = "Загружаем…";
+  try {
+    const r = await api("prices_list");
+    if (!r) return;
+    $("price-status").textContent = r.items.length ? "" : "Пока ни одной цены не задано вручную.";
+    $("price-list").replaceChildren(...r.items.map((item) => {
+      const below = isBelow(item, item.calc);
+      const button = el("button", { type: "button" },
+        el("span", { className: "eyebrow", textContent: item.brand || "" }),
+        el("b", { textContent: item.title || item.id }),
+        el("span", { className: "eyebrow", textContent: [item.shade, item.volume].filter(Boolean).join(" · ") }),
+        el("span", { className: "eyebrow", textContent: money(item) + (item.calc ? " · расчётная " + money(item.calc) : " · расчётной нет") }),
+        below ? el("span", { className: "eyebrow", textContent: "Ручная цена ниже расчётной." }) : null,
+        item.found ? null : el("span", { className: "eyebrow", textContent: "Этого варианта больше нет в карточке, цена не действует." }),
+        el("span", { className: "eyebrow", textContent: item.updated_by + ", " + moment(item.updated_at) }));
+      button.addEventListener("click", () => { pick = item.found ? item : null; location.hash = "card/" + item.id; });
+      if (item.found) return el("li", { className: below ? "flag" : "" }, button);
+      const drop = el("button", { type: "button", textContent: "Снять эту цену" });
+      drop.addEventListener("click", async () => {
+        drop.disabled = true;
+        try {
+          if (await api("prices_clear_orphans", { id: item.id })) await loadPrices();
+        } catch (e) { showError(e); drop.disabled = false; }
+      });
+      return el("li", {}, button, drop);
+    }));
+  } catch (e) {
+    $("price-status").textContent = "";
+    showError(e);
+  }
 }
 
 /* ---------- админка ---------- */
