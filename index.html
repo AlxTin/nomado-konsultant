@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qqd8yKbkKBDmQUDuQmYc3HU3hwlmkpAhhyFG1hb6yLU='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fFtg7knDY87RgHxtzxw5FNHUVweAvVip/Bs7DPh9azk='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
 :root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--say:#14171a;--on-say:#f5f6f8;--say-head:#b9bfc6;--warn:#7a4a00;--warn-bg:#fff4df;--bad:#b3261e;--r:16px;--gap:12px;--pad:16px}
@@ -1347,7 +1347,7 @@ function personRow(p) {
     el("span", { className: "eyebrow", textContent: p.email }),
     el("span", { className: "eyebrow", textContent: (p.active ? "" : "Отключён · ") + when(p.last_seen_at) }));
   let button = null;
-  if (p.me) button = el("span", { className: "muted small", textContent: "Это вы" });
+  if (p.me || p.admin) button = el("span", { className: "muted small", textContent: p.me ? "Это вы" : "Администратор" });
   else {
     button = el("button", { type: "button", textContent: p.active ? "Отключить" : "Включить" });
     button.addEventListener("click", async () => {
