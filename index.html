@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UReWjgkaEjvRHi16/bTjkC0SW6CeUpmnm9UfeGPiFbY='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GrsNeMS4X09xtbCjZE1BKpjRdKJyQLIVYiRjHiuL99U='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
 :root{--bg:#fff;--soft:#f6f6f7;--text:#181b1f;--muted:#5b6066;--line:#e2e3e6;--brand:#1f3cc4;--on-brand:#fff;--tint:#f1f4ff;--warn:#8a5200;--warn-bg:#fff6e5;--bad:#b3261e}
@@ -72,6 +72,10 @@ input[type=file]{padding:8px;font-size:14px}
 .box{background:var(--soft);border-radius:12px;padding:14px;margin:8px 0 16px}
 .results li.flag button{background:var(--warn-bg);color:var(--warn);padding:12px 8px}
 .results li.flag .eyebrow{color:inherit}
+.results li.pick{display:flex;align-items:flex-start;gap:4px}
+.pick>.tick{flex:none;display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;margin:4px 0 0}
+.tick input{width:22px;height:22px;min-height:0}
+.pick>button{flex:1;min-width:0}
 .history li{margin-top:6px}
 .entry{padding:12px 0}
 .entry>b,.entry>.eyebrow{display:block}
@@ -152,8 +156,19 @@ details>summary{cursor:pointer;padding:12px 0}
       </div>
       <details id="manual-box">
         <summary id="manual-title">Заданные вручную</summary>
-        <p class="muted small">Все цены, заданные вручную. Чтобы изменить, откройте товар.</p>
+        <p class="muted small">Все цены, заданные вручную. Одну цену меняют в товаре — нажмите на него. Несколько сразу — отметьте галочками.</p>
         <p id="price-status" class="muted small" aria-live="polite"></p>
+        <div id="bulk" class="stack box" hidden>
+          <label class="check"><input id="bulk-all" type="checkbox">Выбрать все</label>
+          <p id="bulk-count" class="small" aria-live="polite"></p>
+          <button type="button" id="bulk-clear">Вернуть расчётную</button>
+          <form id="bulk-form" class="stack" novalidate>
+            <div><label for="bulk-percent">Изменить на % (чтобы снизить, с минусом: -5)</label><input id="bulk-percent" autocomplete="off"></div>
+            <button id="bulk-show" class="primary">Показать, что получится</button>
+          </form>
+          <div id="bulk-preview" class="stack" hidden></div>
+        </div>
+        <p id="bulk-status" class="small" role="status"></p>
         <ul id="price-list" class="results"></ul>
       </details>
       <div class="block pt">
@@ -175,6 +190,7 @@ details>summary{cursor:pointer;padding:12px 0}
         <button class="primary">Добавить</button>
         <p id="add-status" class="small" role="status"></p>
       </form>
+      <p class="muted small">Люди из этого списка видят только карточки товаров для консультантов: описание, фото, нашу цену и акцию. Раздел «Цены», закупочные цены, прайсы и этот список им не видны. Менять они ничего не могут. Исключение — администратор и те, кому отдельно открыт раздел «Цены»: им доступно больше.</p>
       <ul id="people" class="people"></ul>
     </section>
   </div>
@@ -267,6 +283,7 @@ function signOut(message) {
   $("price-status").textContent = "";
   $("manual-title").textContent = "Заданные вручную";
   $("manual-box").open = false;
+  forgetBulk();
   history.replaceState(null, "", location.pathname);
   showLogin(message);
 }
@@ -395,10 +412,10 @@ async function loadCatalog() {
   }
 }
 
-function resultRow(item) {
+function resultRow(item, no) {
   const button = el("button", { type: "button" },
     el("span", { className: "eyebrow", textContent: [item.brand, item.type].filter(Boolean).join(" · ") }),
-    el("b", { textContent: item.title || "" }),
+    el("b", { textContent: no + ". " + (item.title || "") }),
     item.title_ko ? el("span", { className: "eyebrow", lang: "ko", textContent: item.title_ko }) : null);
   button.addEventListener("click", () => { location.hash = "card/" + item.id; });
   return el("li", {}, button);
@@ -415,12 +432,15 @@ function showBrands() {
     brands.get(key).items.push(item);
   }
   const sorted = [...brands.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  let before = 0; // номера идут подряд по всем брендам
   $("brands").replaceChildren(...sorted.map((brand) => {
+    const first = before + 1;
+    before += brand.items.length;
     const box = el("details", { className: "brand" }, el("summary", { textContent: brand.name + " · " + brand.items.length }));
     box.addEventListener("toggle", () => {
       if (!box.open || box.childElementCount > 1) return;
       const items = brand.items.sort((a, b) => (a.title || "").localeCompare(b.title || "", "ru"));
-      box.append(el("ul", { className: "results" }, ...items.map(resultRow)));
+      box.append(el("ul", { className: "results" }, ...items.map((item, i) => resultRow(item, first + i))));
     });
     return box;
   }));
@@ -442,7 +462,7 @@ async function search() {
     if (!r || no !== searchNo) return;
     $("search-status").textContent = !r.total ? "Ничего не нашли." :
       r.total > r.items.length ? `Показаны ${r.items.length} из ${r.total}. Уточните запрос.` : "";
-    $("results").replaceChildren(...r.items.map(resultRow));
+    $("results").replaceChildren(...r.items.map((item, i) => resultRow(item, i + 1)));
   } catch (e) {
     if (no === searchNo) { $("search-status").textContent = ""; showError(e); }
   }
@@ -670,6 +690,7 @@ function renderCard(c, own, selected, message) {
 /* ---------- ручные цены списком ---------- */
 async function loadPrices() {
   $("price-list").replaceChildren();
+  forgetBulk();
   $("manual-title").textContent = "Заданные вручную";
   $("price-status").textContent = "Загружаем…";
   try {
@@ -691,7 +712,12 @@ async function loadPrices() {
         item.found ? null : el("span", { className: "eyebrow", textContent: "Этого варианта больше нет в карточке, цена не действует." }),
         el("span", { className: "eyebrow", textContent: item.updated_by + ", " + moment(item.updated_at) }));
       button.addEventListener("click", () => { pick = item.found ? item : null; location.hash = "card/" + item.id; });
-      if (item.found) return el("li", { className: below ? "flag" : "" }, button);
+      if (item.found) {
+        const tick = el("input", { type: "checkbox", ariaLabel: "Отметить: " + bulkName(item) });
+        tick.addEventListener("change", bulkChanged);
+        ticks.push({ tick, item });
+        return el("li", { className: below ? "pick flag" : "pick" }, el("label", { className: "tick" }, tick), button);
+      }
       const drop = el("button", { type: "button", textContent: "Снять эту цену" });
       drop.addEventListener("click", async () => {
         drop.disabled = true;
@@ -701,10 +727,117 @@ async function loadPrices() {
       });
       return el("li", {}, button, drop);
     }));
+    $("bulk").hidden = !ticks.length;
+    bulkChanged();
   } catch (e) {
     $("price-status").textContent = "";
     showError(e);
   }
+}
+
+/* ---------- отмеченные ручные цены разом ---------- */
+let ticks = [], bulkNo = 0; // bulkNo растёт, когда отметки или процент другие: прежний показ уже не годится
+const bulkName = (item) => [item.brand, item.title || item.id, item.shade, item.volume].filter(Boolean).join(" · ");
+const chosen = () => ticks.filter((t) => t.tick.checked).map((t) => t.item);
+const bulkItems = (items) => items.map(({ id, shade, volume, amount }) => ({ id, shade, volume, amount }));
+
+function bulkStatus(text, bad) {
+  $("bulk-status").className = bad ? "small error" : "small";
+  $("bulk-status").textContent = text;
+}
+function dropPreview() {
+  bulkNo++;
+  $("bulk-preview").hidden = true;
+  $("bulk-preview").replaceChildren();
+}
+function bulkChanged() {
+  dropPreview();
+  const n = chosen().length;
+  $("bulk-count").textContent = "Отмечено: " + n + " из " + ticks.length;
+  $("bulk-all").checked = !!n && n === ticks.length;
+  $("bulk-all").indeterminate = n > 0 && n < ticks.length;
+  $("bulk-clear").disabled = $("bulk-show").disabled = !n;
+}
+function forgetBulk() {
+  ticks = [];
+  dropPreview();
+  $("bulk").hidden = true;
+  $("bulk-percent").value = "";
+  bulkStatus("");
+}
+
+// Один запрос разом: пока он идёт, кнопки и галочки заблокированы.
+async function bulkSend(params, done) {
+  const no = bulkNo, controls = [...$("manual-box").querySelectorAll("#bulk input, #bulk button, #price-list input, #price-list button")];
+  const lock = (on) => { for (const c of controls) c.disabled = on; };
+  bulkStatus("");
+  lock(true);
+  try {
+    const r = await api("prices_bulk", params);
+    lock(false);
+    if (!r || no !== bulkNo) return;
+    if (r.stale) {
+      await loadPrices();
+      bulkStatus("Цены в списке уже другие, этим нажатием ничего не поменяли. Список открыт заново: проверьте цены и отметьте ещё раз.", true);
+    } else await done(r);
+  } catch (e) {
+    lock(false);
+    if (no !== bulkNo) return;
+    if (!params.apply) return bulkStatus(e.message, true);
+    // Ответ мог потеряться уже после записи: повторять вслепую нельзя, иначе процент применится дважды.
+    await loadPrices();
+    bulkStatus(e.message + " Список открыт заново: проверьте, изменились ли цены, и только потом повторяйте.", true);
+  }
+}
+async function bulkDone(text) {
+  await loadPrices();
+  bulkStatus(text);
+}
+
+$("bulk-all").addEventListener("change", () => {
+  for (const t of ticks) t.tick.checked = $("bulk-all").checked;
+  bulkStatus("");
+  bulkChanged();
+});
+$("bulk-percent").addEventListener("input", dropPreview);
+$("bulk-clear").addEventListener("click", () => {
+  const items = chosen();
+  const empty = items.filter((item) => !item.calc).length;
+  if (!items.length || !confirm("Вернуть расчётную цену? Отмечено цен: " + items.length + ". Ручные цены у них снимутся." +
+    (empty ? " Из них без расчётной: " + empty + " — эти товары останутся без цены." : ""))) return;
+  dropPreview();
+  bulkSend({ op: "clear", apply: true, items: bulkItems(items) }, (r) => bulkDone("Вернули расчётную: " + r.changed + "."));
+});
+$("bulk-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  dropPreview();
+  const items = bulkItems(chosen());
+  const text = $("bulk-percent").value.trim().replace(/\s|%/g, "").replace("−", "-").replace(",", ".");
+  const percent = Number(text);
+  if (!items.length) return bulkStatus("Отметьте хотя бы одну цену.", true);
+  if (!text || !Number.isFinite(percent) || !percent) return bulkStatus("Напишите, на сколько процентов: например 5 или -5.", true);
+  bulkSend({ op: "percent", percent, items }, (r) => showBulk(r.items, percent, items));
+});
+
+function showBulk(rows, percent, items) {
+  const won = (amount) => money({ amount, currency: "KRW" });
+  const save = el("button", { type: "button", className: "primary", textContent: "Подтвердить: изменить цен — " + rows.length });
+  const cancel = el("button", { type: "button", textContent: "Отмена" });
+  save.addEventListener("click", () => bulkSend({ op: "percent", percent, apply: true, items }, (r) => bulkDone("Изменено цен: " + r.changed + ".")));
+  cancel.addEventListener("click", dropPreview);
+  $("bulk-preview").replaceChildren(
+    el("p", { className: "sub", textContent: "Что получится (" + (percent > 0 ? "+" : "") + String(percent).replace(".", ",") + " %). Пока ничего не изменено." }),
+    el("ul", { className: "history small" }, ...rows.map((x) => {
+      const far = x.calc && (x.new > x.calc.amount * 2 || x.new * 2 < x.calc.amount);
+      return el("li", {},
+        el("span", { className: "eyebrow", textContent: bulkName(x) }),
+        el("b", { textContent: won(x.old) + " → " + won(x.new) }),
+        el("span", { className: "eyebrow", textContent: x.calc ? "расчётная " + money(x.calc) : "расчётной нет" }),
+        far ? el("span", { className: "error", textContent: "Отличается от расчётной больше чем в 2 раза." }) :
+          x.calc && x.new < x.calc.amount ? el("span", { className: "error", textContent: "Будет ниже расчётной." }) : null);
+    })),
+    el("div", { className: "row" }, save, cancel));
+  $("bulk-preview").hidden = false;
 }
 
 /* ---------- таблица закупочных цен ---------- */
