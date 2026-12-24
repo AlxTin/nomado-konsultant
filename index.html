@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k94JEeJO5zvVWbKpYqJHPOp5TCSCrZtu5gs42jUeWpE='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Карточки NOMADO</title>
+<style>
+:root{--bg:#fff;--soft:#f6f6f7;--text:#181b1f;--muted:#5b6066;--line:#e2e3e6;--brand:#1f3cc4;--on-brand:#fff;--tint:#f1f4ff;--warn:#8a5200;--warn-bg:#fff6e5;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#131518;--soft:#1d2024;--text:#eceef1;--muted:#a2a8b0;--line:#30343a;--brand:#93a7ff;--on-brand:#10132a;--tint:#1c2240;--warn:#ffcf80;--warn-bg:#332609;--bad:#ff9d95}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}
+main{max-width:560px;margin:0 auto;padding:0 16px 48px}
+header{display:flex;align-items:center;gap:8px;min-height:56px}
+header .name{font-weight:700;margin-right:auto}
+h1{font-size:22px;line-height:1.3;margin:0}
+h2{font-size:17px;margin:0 0 8px}
+p{margin:0}
+button,input{font:inherit;color:inherit;border-radius:10px;min-height:44px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);padding:8px 14px}
+button.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:600}
+button.link{border:0;background:none;color:var(--brand);padding:8px 4px;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);padding:10px 12px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--muted);margin:0 0 4px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.login{padding-top:12vh}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.error{color:var(--bad)}
+ul{margin:0;padding:0;list-style:none}
+.results li+li,.people li+li{border-top:1px solid var(--line)}
+.results button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 0}
+.eyebrow{display:block;font-size:13px;color:var(--muted)}
+.results b{font-weight:600}
+.photo{background:#fff;border:1px solid var(--line);border-radius:12px;height:280px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:14px 0 0}
+.photo img{max-width:100%;max-height:100%;object-fit:contain}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:8px 2px}
+.thumbs button{flex:none;width:56px;height:56px;padding:2px;background:#fff}
+.thumbs img{width:100%;height:100%;object-fit:contain}
+.thumbs button[aria-pressed=true]{border:2px solid var(--brand)}
+.price{font-size:32px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums;margin-top:16px}
+.price.none{font-size:20px;color:var(--muted)}
+.price.sale{color:var(--bad)}
+.price s{font-size:18px;font-weight:400;color:var(--muted);margin-left:10px}
+.until{color:var(--bad);font-size:14px}
+.promo-form{margin-top:16px}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;color:var(--text)}
+.check input{width:auto;min-height:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.options{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.options button{max-width:100%;text-align:left}
+.options button[aria-pressed=true]{background:var(--tint);border-color:var(--brand);color:var(--brand);font-weight:600}
+.block{margin-top:24px}
+.pitch{background:var(--tint);border-radius:12px;padding:14px}
+.bullets{padding-left:20px;list-style:disc}
+.bullets li{margin-bottom:6px}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:14px}
+.sub{font-weight:600;font-size:14px;margin:8px 0 4px;color:var(--muted)}
+.people li{display:flex;gap:12px;align-items:center;padding:12px 0}
+.people .who{margin-right:auto;min-width:0}
+.people button{flex:none}
+.people .off b{color:var(--muted)}
+.box{background:var(--soft);border-radius:12px;padding:14px;margin:8px 0 16px}
+</style>
+</head>
+<body>
+<main>
+  <section id="login" class="login" hidden>
+    <form id="email-form" class="stack" novalidate>
+      <h1>Карточки NOMADO</h1>
+      <p class="muted">Введите свою почту, мы пришлём код для входа.</p>
+      <div><label for="email">Почта</label><input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></div>
+      <button class="primary">Получить код</button>
+    </form>
+    <form id="code-form" class="stack" novalidate hidden>
+      <h1>Введите код</h1>
+      <p class="muted">Если почта в списке, код отправлен. Проверьте письма и папку «Спам».</p>
+      <div><label for="code">Код из 8 цифр</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></div>
+      <button class="primary">Войти</button>
+      <button type="button" class="link" id="other-email">Другая почта</button>
+    </form>
+    <p id="login-error" class="error block" role="alert"></p>
+  </section>
+
+  <div id="app" hidden>
+    <header>
+      <button class="link" id="back" hidden>‹ Назад</button>
+      <span class="name" id="app-title">Карточки</span>
+      <button class="link" id="to-admin" hidden>Кто может входить</button>
+      <button class="link" id="logout">Выйти</button>
+    </header>
+    <p id="app-error" class="error" role="alert"></p>
+
+    <section id="search">
+      <label for="q">Название, бренд или название по-корейски</label>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search">
+      <p id="search-status" class="muted small block" aria-live="polite"></p>
+      <ul id="results" class="results"></ul>
+    </section>
+
+    <article id="card" hidden></article>
+
+    <section id="admin" hidden>
+      <h1>Кто может входить</h1>
+      <form id="add-form" class="stack box" novalidate>
+        <div><label for="new-name">Имя</label><input id="new-name" autocomplete="off" maxlength="80" required></div>
+        <div><label for="new-email">Почта</label><input id="new-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></div>
+        <button class="primary">Добавить</button>
+        <p id="add-status" class="small" role="status"></p>
+      </form>
+      <ul id="people" class="people"></ul>
+    </section>
+  </div>
+</main>
+
+<!--CONFIG-->
+<script>
+"use strict";
+// Публичный ключ проекта страница берёт у серверной функции: в репозитории ключей нет.
+const CONFIG = Object.assign(
+  { apiBase: "https://lgriwcozgjsurngmxevv.supabase.co", publishableKey: "" },
+  window.KONSULTANT_CONFIG,
+);
+const STORE = "nomado.konsultant.session";
+const $ = (id) => document.getElementById(id);
+
+// Все данные из базы попадают на страницу только через textContent и свойства элементов.
+function el(tag, props, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c !== null && c !== undefined && c !== ""));
+  return node;
+}
+
+let session = null, me = null, refreshing = null;
+// sessionStorage: вход живёт в своей вкладке и не виден другим вкладкам, в том числе другим сайтам на alxtin.github.io.
+try { session = JSON.parse(sessionStorage.getItem(STORE)); } catch { session = null; }
+
+function saveSession(data) {
+  session = data && { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: Date.now() + (data.expires_in || 3600) * 1000 };
+  if (session) sessionStorage.setItem(STORE, JSON.stringify(session));
+  else sessionStorage.removeItem(STORE);
+}
+
+async function post(path, body, token) {
+  try {
+    if (!CONFIG.publishableKey) CONFIG.publishableKey = (await (await fetch(CONFIG.apiBase + "/functions/v1/konsultant")).json()).publishableKey;
+    const headers = { "Content-Type": "application/json", apikey: CONFIG.publishableKey };
+    if (token) headers.Authorization = "Bearer " + token;
+    const r = await fetch(CONFIG.apiBase + path, { method: "POST", headers, body: JSON.stringify(body) });
+    return { status: r.status, ok: r.ok, data: await r.json().catch(() => ({})) };
+  } catch {
+    throw new Error("Нет связи. Проверьте интернет и повторите.");
+  }
+}
+
+function refreshSession() {
+  refreshing ??= (async () => {
+    if (!session) return false;
+    const r = await post("/auth/v1/token?grant_type=refresh_token", { refresh_token: session.refresh_token });
+    if (r.ok) saveSession(r.data);
+    else if (r.status < 500 && r.status !== 429) saveSession(null);
+    return r.ok;
+  })().finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+async function api(action, params) {
+  if (session && session.expires_at - Date.now() < 60000) await refreshSession();
+  let r = session && await post("/functions/v1/konsultant", { action, ...params }, session.access_token);
+  if (r && r.status === 401) {
+    r = (await refreshSession()) && await post("/functions/v1/konsultant", { action, ...params }, session.access_token);
+  }
+  if (!r || r.status === 401) { signOut("Войдите снова."); return null; }
+  if (r.status === 403 && r.data.error === "Доступ отключён") { signOut("Доступ отключён. Напишите владельцу."); return null; }
+  if (!r.ok) throw new Error(r.data.error || "Что-то пошло не так. Повторите.");
+  return r.data;
+}
+
+/* ---------- вход ---------- */
+function showLogin(message) {
+  $("app").hidden = true;
+  $("login").hidden = false;
+  $("email-form").hidden = false;
+  $("code-form").hidden = true;
+  $("login-error").textContent = message || "";
+}
+
+function signOut(message) {
+  saveSession(null);
+  me = null;
+  // ничего из прошлого входа не остаётся на странице
+  for (const id of ["results", "card", "people"]) $(id).replaceChildren();
+  for (const id of ["q", "code", "new-name", "new-email"]) $(id).value = "";
+  $("search-status").textContent = "";
+  history.replaceState(null, "", location.pathname);
+  showLogin(message);
+}
+
+async function submit(form, errorNode, work) {
+  const button = form.querySelector("button.primary");
+  button.disabled = true;
+  errorNode.textContent = "";
+  try { await work(); } catch (e) { errorNode.textContent = e.message; }
+  button.disabled = false;
+}
+
+$("email-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const email = $("email").value.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { $("login-error").textContent = "Проверьте почту."; return; }
+  submit(ev.target, $("login-error"), async () => {
+    // Отказ по почте не показываем: текст на следующем экране один и тот же, есть почта в списке или нет.
+    // Сбой сервера (5xx) — не про почту, о нём говорим, иначе человек будет ждать письмо, которого нет.
+    const r = await post("/auth/v1/otp", { email, create_user: false });
+    if (r.status >= 500) throw new Error("Не получилось, попробуйте позже.");
+    $("email-form").hidden = true;
+    $("code-form").hidden = false;
+    $("code").focus();
+  });
+});
+
+$("code-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const code = $("code").value.replace(/\D/g, "");
+  if (!/^\d{8}$/.test(code)) { $("login-error").textContent = "Введите 8 цифр из письма."; return; }
+  submit(ev.target, $("login-error"), async () => {
+    const r = await post("/auth/v1/verify", { type: "email", email: $("email").value.trim().toLowerCase(), token: code });
+    if (!r.ok) throw new Error(r.status === 429 ? "Слишком много попыток. Подождите минуту." : "Код не подошёл или устарел.");
+    saveSession(r.data);
+    await start();
+  });
+});
+
+$("other-email").addEventListener("click", () => { $("code").value = ""; showLogin(); $("email").focus(); });
+$("logout").addEventListener("click", () => {
+  if (session) post("/auth/v1/logout?scope=local", {}, session.access_token).catch(() => {});
+  signOut();
+});
+
+async function start() {
+  if (!session) return showLogin();
+  me = await api("me");
+  if (!me) return;
+  $("login").hidden = true;
+  $("app").hidden = false;
+  $("to-admin").dataset.allowed = me.admin ? "1" : "";
+  route();
+}
+
+/* ---------- экраны ---------- */
+function route() {
+  if (!me) return;
+  const [view, id] = location.hash.slice(1).split("/");
+  const current = view === "card" && id ? "card" : view === "admin" && me.admin ? "admin" : "search";
+  for (const name of ["search", "card", "admin"]) $(name).hidden = name !== current;
+  $("back").hidden = current === "search";
+  $("app-title").textContent = current === "search" ? "Карточки" : "";
+  $("to-admin").hidden = current !== "search" || !me.admin;
+  $("app-error").textContent = "";
+  window.scrollTo(0, 0);
+  if (current === "card") openCard(id);
+  if (current === "admin") loadPeople();
+}
+addEventListener("hashchange", route);
+$("back").addEventListener("click", () => { location.hash = ""; });
+$("to-admin").addEventListener("click", () => { location.hash = "admin"; });
+
+const showError = (e) => { $("app-error").textContent = e.message; };
+
+/* ---------- поиск ---------- */
+let timer = 0, searchNo = 0;
+$("q").addEventListener("input", () => {
+  clearTimeout(timer);
+  timer = setTimeout(search, 300);
+});
+
+async function search() {
+  const q = $("q").value.trim();
+  const no = ++searchNo;
+  $("app-error").textContent = "";
+  if (q.length < 2) {
+    $("results").replaceChildren();
+    $("search-status").textContent = "";
+    return;
+  }
+  $("search-status").textContent = "Ищем…";
+  try {
+    const r = await api("search", { q });
+    if (!r || no !== searchNo) return;
+    $("search-status").textContent = !r.total ? "Ничего не нашли." :
+      r.total > r.items.length ? `Показаны ${r.items.length} из ${r.total}. Уточните запрос.` : "";
+    $("results").replaceChildren(...r.items.map((item) => {
+      const button = el("button", { type: "button" },
+        el("span", { className: "eyebrow", textContent: [item.brand, item.type].filter(Boolean).join(" · ") }),
+        el("b", { textContent: item.title || "" }),
+        item.title_ko ? el("span", { className: "eyebrow", lang: "ko", textContent: item.title_ko }) : null);
+      button.addEventListener("click", () => { location.hash = "card/" + item.id; });
+      return el("li", {}, button);
+    }));
+  } catch (e) {
+    if (no === searchNo) { $("search-status").textContent = ""; showError(e); }
+  }
+}
+
+/* ---------- карточка ---------- */
+let cardNo = 0;
+async function openCard(id, selected, message) {
+  const no = ++cardNo;
+  if (!selected) $("card").replaceChildren(el("p", { className: "muted", textContent: "Загружаем карточку…" }));
+  try {
+    const r = await api("card", { id });
+    if (r && no === cardNo) renderCard(r.card, selected, message);
+  } catch (e) {
+    if (no === cardNo) { $("card").replaceChildren(); showError(e); }
+  }
+}
+
+const money = (p) => new Intl.NumberFormat("ru-RU", { style: "currency", currency: p.currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(p.amount);
+
+function bullets(items) {
+  return el("ul", { className: "bullets" }, ...items.map((t) => el("li", { textContent: t })));
+}
+function block(title, className, ...children) {
+  return el("section", { className: "block " + className }, el("h2", { textContent: title }), ...children);
+}
+
+const dayMonth = (iso) => iso.slice(8, 10) + "." + iso.slice(5, 7);
+
+// Форма акции — только у администратора; права всё равно проверяет сервер.
+function promoForm(cardId) {
+  const input = (id, props) => el("input", { id, autocomplete: "off", ...props });
+  const amount = input("promo-amount", { inputMode: "numeric" });
+  const ends = input("promo-ends", { type: "date" });
+  const all = el("input", { type: "checkbox" });
+  const head = el("p", { className: "muted small" });
+  const status = el("p", { className: "small" });
+  status.setAttribute("role", "status");
+  const clear = el("button", { type: "button", textContent: "Снять акцию" });
+  const form = el("form", { className: "stack box promo-form", noValidate: true },
+    head,
+    el("div", {}, el("label", { htmlFor: "promo-amount", textContent: "Акционная цена, ₩" }), amount),
+    el("div", {}, el("label", { htmlFor: "promo-ends", textContent: "Действует до (можно не указывать)" }), ends),
+    el("label", { className: "check" }, all, "Для всех оттенков этого товара"),
+    el("div", { className: "row" }, el("button", { className: "primary", textContent: "Сохранить акцию" }), clear),
+    status);
+  let option = null;
+  const show = (o) => {
+    option = o;
+    head.textContent = "Видите только вы. " + [o.shade, o.volume].filter(Boolean).join(" · ");
+    amount.value = o.promo ? o.promo.amount : "";
+    ends.value = o.promo?.ends || "";
+    // «Снять» доступна всегда: скрытую акцию (обычная цена стала ниже) тоже можно убрать
+  };
+  const send = async (action, extra, done) => {
+    status.className = "small";
+    status.textContent = "";
+    try {
+      const r = await api(action, { id: cardId, shade: option.shade, volume: option.volume, all_shades: all.checked, ...extra });
+      if (r) await openCard(cardId, option, done(r));
+    } catch (e) {
+      status.className = "small error";
+      status.textContent = e.message;
+    }
+  };
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    send("admin_promo_set", { amount: Number(amount.value.replace(/\s/g, "")), ends: ends.value },
+      (r) => "Акция сохранена." + (r.skipped ? ` Пропущено вариантов, где обычная цена не выше: ${r.skipped}.` : ""));
+  });
+  clear.addEventListener("click", () => send("admin_promo_clear", {}, () => "Акция снята."));
+  return { form, show, status };
+}
+
+function renderCard(c, selected, message) {
+  const parts = [
+    el("p", { className: "eyebrow", textContent: [c.brand, c.type].filter(Boolean).join(" · ") }),
+    el("h1", { textContent: c.title || "" }),
+    c.title_ko ? el("p", { className: "muted small", lang: "ko", textContent: c.title_ko }) : null,
+  ];
+
+  if (c.photos.length) {
+    const main = el("img", { src: c.photos[0], alt: c.title || "" });
+    parts.push(el("div", { className: "photo" }, main));
+    if (c.photos.length > 1) {
+      const thumbs = c.photos.map((url, i) => {
+        const b = el("button", { type: "button", ariaLabel: "Фото " + (i + 1) }, el("img", { src: url, alt: "", loading: "lazy" }));
+        b.setAttribute("aria-pressed", String(i === 0));
+        b.addEventListener("click", () => {
+          main.src = url;
+          thumbs.forEach((t) => t.setAttribute("aria-pressed", String(t === b)));
+        });
+        return b;
+      });
+      parts.push(el("div", { className: "thumbs" }, ...thumbs));
+    }
+  }
+
+  const price = el("p", { className: "price" });
+  const volume = el("p", { className: "muted" });
+  const until = el("p", { className: "until" });
+  parts.push(price, until, volume);
+  const options = c.options;
+  const differs = (field) => new Set(options.map((o) => o[field] || "")).size > 1;
+  const byShade = differs("shade"), byVolume = differs("volume");
+  const label = (o, i) => [byShade ? o.shade : "", byVolume ? o.volume : ""].filter(Boolean).join(" · ") || "Вариант " + (i + 1);
+  let buttons = [];
+  const promo = me.admin && options.some((o) => o.price) ? promoForm(c.id) : null;
+  const choose = (i) => {
+    const o = options[i] || {};
+    price.textContent = o.price ? money(o.promo || o.price) : "цены нет у поставщиков";
+    if (o.promo) price.append(el("s", { textContent: money(o.price) }));
+    price.classList.toggle("none", !o.price);
+    price.classList.toggle("sale", !!o.promo);
+    until.textContent = o.promo ? (o.promo.ends ? "Акция до " + dayMonth(o.promo.ends) : "Акция") : "";
+    if (promo) promo.show(o);
+    volume.textContent = [o.volume, o.shade, o.shade_desc].filter(Boolean).join(" · ");
+    buttons.forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
+  };
+  if (options.length > 1) {
+    buttons = options.map((o, i) => {
+      const b = el("button", { type: "button", textContent: label(o, i) });
+      b.addEventListener("click", () => choose(i));
+      return b;
+    });
+    const group = el("div", { className: "options" }, ...buttons);
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", byShade ? "Оттенки" : "Объёмы");
+    parts.push(group);
+  }
+  choose(Math.max(0, options.findIndex((o) => selected && o.shade === selected.shade && o.volume === selected.volume)));
+  if (promo) {
+    parts.push(promo.form);
+    promo.status.textContent = message || "";
+  }
+
+  if (c.consultant_pitch) parts.push(block("Что сказать клиенту", "pitch", el("p", { textContent: c.consultant_pitch })));
+
+  const suits = [["Тип кожи и волос", c.suits.skin_or_hair_types], ["Задачи", c.suits.concerns]]
+    .filter(([, items]) => items.length)
+    .flatMap(([title, items]) => [el("p", { className: "sub", textContent: title }), bullets(items)]);
+  parts.push(block("Кому подходит", "", ...(suits.length ? suits : [el("p", { className: "muted", textContent: "Нет данных." })])));
+  parts.push(block("Предупреждения", "warn", c.cautions.length ? bullets(c.cautions) : el("p", { textContent: "Нет данных." })));
+
+  $("card").replaceChildren(...parts.filter(Boolean));
+}
+
+/* ---------- админка ---------- */
+const when = (iso) => iso ? "Заходил " + new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Ещё не заходил";
+
+async function loadPeople() {
+  try {
+    const r = await api("admin_list");
+    if (!r) return;
+    $("people").replaceChildren(...(r.people.length ? r.people.map(personRow) : [el("li", { className: "muted", textContent: "Пока никого нет." })]));
+  } catch (e) { showError(e); }
+}
+
+function personRow(p) {
+  const who = el("div", { className: "who" },
+    el("b", { textContent: p.name }),
+    el("span", { className: "eyebrow", textContent: p.email }),
+    el("span", { className: "eyebrow", textContent: (p.active ? "" : "Отключён · ") + when(p.last_seen_at) }));
+  let button = null;
+  if (p.me) button = el("span", { className: "muted small", textContent: "Это вы" });
+  else {
+    button = el("button", { type: "button", textContent: p.active ? "Отключить" : "Включить" });
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      $("app-error").textContent = "";
+      try {
+        if (await api("admin_set", { email: p.email, active: !p.active })) await loadPeople();
+      } catch (e) { showError(e); button.disabled = false; }
+    });
+  }
+  return el("li", { className: p.active ? "" : "off" }, who, button);
+}
+
+$("add-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const status = $("add-status");
+  status.className = "small";
+  submit(ev.target, status, async () => {
+    try {
+      const name = $("new-name").value.trim(), email = $("new-email").value.trim().toLowerCase();
+      if (!(await api("admin_add", { name, email }))) return;
+      ev.target.reset();
+      status.textContent = "Добавили. Теперь этот человек может получить код на свою почту.";
+      await loadPeople();
+    } catch (e) {
+      status.className = "small error";
+      throw e;
+    }
+  });
+});
+
+start().catch((e) => showLogin(e.message));
+</script>
+</body>
+</html>
