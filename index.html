@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qkKjqu/zgKRAzz7sCWYFvN3GAFcYT9P02ajhesOI1RY='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UReWjgkaEjvRHi16/bTjkC0SW6CeUpmnm9UfeGPiFbY='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
 :root{--bg:#fff;--soft:#f6f6f7;--text:#181b1f;--muted:#5b6066;--line:#e2e3e6;--brand:#1f3cc4;--on-brand:#fff;--tint:#f1f4ff;--warn:#8a5200;--warn-bg:#fff6e5;--bad:#b3261e}
@@ -34,7 +34,7 @@ label{display:block;font-size:14px;color:var(--muted);margin:0 0 4px}
 .small{font-size:14px}
 .error{color:var(--bad)}
 ul{margin:0;padding:0;list-style:none}
-.results li+li,.people li+li{border-top:1px solid var(--line)}
+.results li+li,.people li+li,.registry li+li{border-top:1px solid var(--line)}
 .results button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 0}
 .eyebrow{display:block;font-size:13px;color:var(--muted)}
 .results b{font-weight:600}
@@ -73,6 +73,9 @@ input[type=file]{padding:8px;font-size:14px}
 .results li.flag button{background:var(--warn-bg);color:var(--warn);padding:12px 8px}
 .results li.flag .eyebrow{color:inherit}
 .history li{margin-top:6px}
+.entry{padding:12px 0}
+.entry>b,.entry>.eyebrow{display:block}
+.entry>button{margin-top:8px}
 details>summary{cursor:pointer;padding:12px 0}
 .pt .card{border-bottom:1px solid var(--line)}
 .pt h4{margin:12px 0 0}
@@ -135,15 +138,17 @@ details>summary{cursor:pointer;padding:12px 0}
     <section id="prices" hidden>
       <h1>Цены</h1>
       <div class="block">
-        <h2>Проверить новый прайс</h2>
-        <p class="muted small">Покажем, что изменится в наших ценах. Это только просмотр: ни цены, ни карточки не меняются.</p>
+        <h2>Реестр прайсов</h2>
+        <p class="muted small">Сохраните новый прайс в реестр — цены от этого не меняются. Потом посмотрите, что изменится, и примените нужный. Чтобы вернуть прежние цены, примените прежний прайс.</p>
         <form id="pl-form" class="stack box" novalidate>
           <div><label for="pl-supplier">Чей прайс</label><select id="pl-supplier"></select></div>
+          <div><label for="pl-date">Дата прайса</label><input id="pl-date" type="date"></div>
           <div><label for="pl-file">Файл Excel (.xlsx, до 15 МБ)</label><input id="pl-file" type="file" accept=".xlsx"></div>
-          <button class="primary">Показать, что изменится</button>
+          <button class="primary">Сохранить в реестр</button>
           <p id="pl-status" class="small" role="status"></p>
         </form>
-        <div id="pl-result"></div>
+        <p id="pl-done" class="small" role="status"></p>
+        <div id="pl-list"></div>
       </div>
       <details id="manual-box">
         <summary id="manual-title">Заданные вручную</summary>
@@ -154,6 +159,7 @@ details>summary{cursor:pointer;padding:12px 0}
       <div class="block pt">
         <h2>Таблица закупочных цен</h2>
         <p class="muted small">Внутренние данные, только для просмотра. Нажмите на товар, затем на строку, чтобы увидеть прежние цены.</p>
+        <p id="pt-note" class="warn small" hidden></p>
         <label for="pt-q">Бренд, название, номер карточки, артикул или штрихкод</label>
         <input id="pt-q" type="search" autocomplete="off" enterkeyhint="search">
         <p id="pt-status" class="muted small" aria-live="polite"></p>
@@ -333,7 +339,7 @@ function route() {
   if (current === "search") loadCatalog();
   if (current === "card") openCard(id);
   if (current === "admin") loadPeople();
-  if (current === "prices") { loadSuppliers(); loadPrices(); loadPriceTable(); }
+  if (current === "prices") { loadRegistry(); loadPrices(); loadPriceTable(); }
 }
 addEventListener("hashchange", route);
 $("back").addEventListener("click", () => { location.hash = fromPrices && !$("card").hidden ? "prices" : ""; });
@@ -711,7 +717,7 @@ function forgetPriceTable() {
   $("pt-list").replaceChildren();
   $("pt-status").textContent = "";
   $("pt-q").value = "";
-  forgetPreview();
+  forgetRegistry();
 }
 
 async function loadPriceTable() {
@@ -799,7 +805,7 @@ $("pt-q").addEventListener("input", showPriceTable);
 // Excel разбирается здесь, в браузере: открываются только список листов, общие строки и нужные листы (картинки —
 // нет), наружу уходят только ячейки из нужных колонок. Какие листы и колонки нужны, говорит сервер.
 const FILE_MAX = 15 * 1024 * 1024, OPEN_MAX = 20 * 1024 * 1024, ROW_MAX = 20000;
-let suppliers = null, previewNo = 0;
+let suppliers = null, previewNo = 0, loginNo = 0; // loginNo — ответы прежнего входа выбрасываются
 
 function badFile(text) {
   return Object.assign(new Error(text || "Файл не открывается: это не Excel (.xlsx) или он повреждён."), { readable: true });
@@ -898,28 +904,110 @@ async function readPriceList(file, spec) {
   }
 }
 
-function forgetPreview() {
+function forgetRegistry() {
   suppliers = null;
   previewNo++;
+  loginNo++;
   $("pl-form").reset();
   $("pl-supplier").replaceChildren();
   $("pl-status").textContent = "";
-  $("pl-result").replaceChildren();
-}
-
-async function loadSuppliers() {
-  if (suppliers) return;
-  const no = previewNo;
-  try {
-    const r = await api("prices_preview");
-    if (!r || no !== previewNo) return;
-    suppliers = r.suppliers;
-    $("pl-supplier").replaceChildren(el("option", { value: "", textContent: "Выберите" }),
-      ...suppliers.map((s) => el("option", { value: s.id, textContent: s.label })));
-  } catch (e) { if (no === previewNo) showError(e); }
+  $("pl-done").textContent = "";
+  $("pl-list").replaceChildren();
+  $("pt-note").textContent = "";
+  $("pt-note").hidden = true;
 }
 
 const won = (amount) => (amount === null ? "цены нет" : money({ amount, currency: "KRW" }));
+const listName = (l) => "«" + l.file_name + "», прайс от " + fullDay(l.price_date);
+const STATUS = { active: "Рабочий", former: "Прежний", new: "Не применён" };
+
+async function loadRegistry() {
+  const no = ++previewNo;
+  try {
+    const r = await api("prices_lists");
+    if (!r || no !== previewNo) return;
+    showRegistry(r);
+  } catch (e) { if (no === previewNo) showError(e); }
+}
+
+function showRegistry(r) {
+  if (!suppliers) {
+    suppliers = r.suppliers;
+    $("pl-supplier").replaceChildren(el("option", { value: "", textContent: "Выберите" }),
+      ...suppliers.map((s) => el("option", { value: s.id, textContent: s.label })));
+  }
+  $("pl-list").replaceChildren(...r.suppliers.flatMap((s) => [
+    el("h2", { className: "block", textContent: s.label }),
+    el("ul", { className: "registry" },
+      ...r.lists.filter((l) => l.supplier === s.id).map((l) => registryEntry(s, l)),
+      registryEntry(s, { id: null, status: r.baseline[s.id] ? "active" : "former", made: r.made })),
+  ]));
+  // таблица закупочных цен собирается на компьютере и прайсы с сайта в неё не входят
+  const applied = r.suppliers.flatMap((s) => r.lists.filter((l) => l.supplier === s.id && l.status === "active")
+    .map((l) => s.label + ": " + listName(l) + " (применён " + moment(l.applied_at) + ")"));
+  $("pt-note").textContent = applied.length
+    ? "В этой таблице нет прайсов, применённых на сайте после её обновления: " + applied.join("; ") + "." : "";
+  $("pt-note").hidden = !applied.length;
+}
+
+// entry.id === null — прайс, загруженный с компьютера: он есть всегда
+function registryEntry(supplier, entry) {
+  const base = entry.id === null;
+  const name = base ? "Прайс с компьютера" + (entry.made ? " (данные от " + fullDay(entry.made) + ")" : "") : listName(entry);
+  const item = el("li", { className: "entry" }, ...[
+    el("b", { textContent: name }),
+    el("span", { className: "eyebrow", textContent: STATUS[entry.status] }),
+    base ? null : el("span", { className: "eyebrow", textContent: "Загрузил " + entry.uploaded_by + ", " + moment(entry.uploaded_at) }),
+    entry.applied_at ? el("span", { className: "eyebrow", textContent: "Применил " + entry.applied_by + ", " + moment(entry.applied_at) }) : null,
+  ].filter(Boolean));
+  if (entry.status === "active") return item;
+  const show = el("button", { type: "button", textContent: "Показать, что изменится" });
+  const status = el("p", { className: "small" });
+  status.setAttribute("role", "status");
+  const result = el("div", {});
+  show.addEventListener("click", async () => {
+    const no = loginNo;
+    show.disabled = true;
+    status.className = "small";
+    status.textContent = "Считаем…";
+    result.replaceChildren();
+    try {
+      const r = await api("prices_preview", { supplier: supplier.id, list_id: entry.id });
+      if (!r || no !== loginNo) return;
+      status.textContent = "Ничего ещё не изменено.";
+      result.replaceChildren(...previewNodes(r), applyButton(supplier, entry, name, r, status));
+    } catch (e) {
+      status.className = "small error";
+      status.textContent = e.message;
+    }
+    show.disabled = false;
+  });
+  item.append(show, status, result);
+  return item;
+}
+
+function applyButton(supplier, entry, name, r, status) {
+  const apply = el("button", { type: "button", className: "primary", textContent: "Применить" });
+  apply.addEventListener("click", async () => {
+    const sure = confirm("Сделать рабочим: " + supplier.label + ", " + name + "?\n" +
+      "Изменятся цены: " + r.changed.length + ". Пропадут из прайса: " + r.gone.length + ". С ручной ценой, проверьте: " + r.manual.length + ".");
+    if (!sure) return;
+    const no = loginNo;
+    apply.disabled = true;
+    try {
+      const done = await api("prices_apply", { supplier: supplier.id, list_id: entry.id, revision: r.revision });
+      if (!done || no !== loginNo) return;
+      $("pl-done").textContent = "Применён: " + supplier.label + ", " + name + ". Консультанты уже видят новые цены.";
+      await Promise.all([loadRegistry(), loadPrices()]);
+      $("pl-done").scrollIntoView({ block: "center" });
+    } catch (e) {
+      // отказ (кто-то успел раньше): просмотр устарел, кнопку не возвращаем
+      status.className = "small error";
+      status.textContent = e.message;
+    }
+  });
+  return apply;
+}
 
 function previewList(title, hint, items, line) {
   const box = el("details", { className: "brand", open: items.length > 0 && items.length <= 10 },
@@ -929,43 +1017,44 @@ function previewList(title, hint, items, line) {
   return box;
 }
 
-function showPreview(r) {
+function previewNodes(r) {
   const goods = (x) => [
     el("b", { textContent: x.title }),
     el("span", { className: "eyebrow", textContent: [x.shade, x.volume].filter(Boolean).join(" · ") }),
     el("span", { textContent: won(x.was) + " → " + won(x.will) }),
     x.manual ? el("span", { className: "eyebrow", textContent: "Задана вручную: " + won(x.manual) + ". Она останется." }) : null,
   ].filter(Boolean);
-  $("pl-result").replaceChildren(
-    el("p", { className: "small", textContent: "Без изменений: " + r.same + ". Сравнили с ценами от " + fullDay(r.made) + "." }),
+  return [
+    el("p", { className: "small", textContent: "Без изменений: " + r.same + "." }),
     previewList("Изменятся", "Было → станет.", r.changed, goods),
-    previewList("Пропали из прайса", "Этих товаров в новом файле нет. Справа — цена, которая получится без него.", r.gone, goods),
-    previewList("Новые в прайсе, карточек нет", "", r.fresh, (name) => [el("span", { textContent: name })]),
-    previewList("С ручной ценой: проверьте", "Расчётная меняется, пропадает или выше ручной.", r.manual, goods));
+    previewList("Пропали из прайса", "Этих товаров в прайсе нет. Справа — цена, которая получится без него.", r.gone, goods),
+    previewList("Новые в прайсе, карточек нет", "", r.fresh, (title) => [el("span", { textContent: title })]),
+    previewList("С ручной ценой: проверьте", "Расчётная меняется, пропадает или выше ручной.", r.manual, goods),
+  ];
 }
 
-for (const id of ["pl-supplier", "pl-file"]) {
-  $(id).addEventListener("change", () => { previewNo++; $("pl-status").textContent = ""; $("pl-result").replaceChildren(); });
-}
+for (const id of ["pl-supplier", "pl-date", "pl-file"]) $(id).addEventListener("change", () => { $("pl-status").textContent = ""; });
 $("pl-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  const status = $("pl-status"), spec = suppliers?.find((s) => s.id === $("pl-supplier").value), file = $("pl-file").files[0];
+  const status = $("pl-status"), spec = suppliers?.find((s) => s.id === $("pl-supplier").value);
+  const file = $("pl-file").files[0], date = $("pl-date").value;
   status.className = "small error";
-  if (!spec || !file) { status.textContent = "Выберите, чей прайс, и файл."; return; }
-  const no = ++previewNo;
-  $("pl-result").replaceChildren();
+  if (!spec || !date || !file) { status.textContent = "Выберите, чей прайс, дату и файл."; return; }
+  const no = loginNo;
+  $("pl-done").textContent = "";
   submit(ev.target, status, async () => {
     status.className = "small";
     status.textContent = "Читаем файл…";
     try {
       const body = await readPriceList(file, spec);
-      if (no !== previewNo) return;
-      const r = await api("prices_preview", { supplier: spec.id, ...body });
-      if (!r || no !== previewNo) return;
-      status.textContent = "Готово. Ничего не изменено.";
-      showPreview(r);
+      if (no !== loginNo) return;
+      const r = await api("prices_upload", { supplier: spec.id, price_date: date, file_name: file.name, ...body });
+      if (!r || no !== loginNo) return;
+      ev.target.reset();
+      status.textContent = r.existed ? "Такой прайс уже есть в реестре." : "Сохранён в реестр. Цены не менялись.";
+      await loadRegistry();
     } catch (e) {
-      if (no !== previewNo) return; // ошибка от прежнего файла или после выхода
+      if (no !== loginNo) return;
       status.className = "small error";
       throw e;
     }
