@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BT6I7qtGHjjuCIfglOBjuqbKNXtu7rm3K+8THZkJTDs='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qkKjqu/zgKRAzz7sCWYFvN3GAFcYT9P02ajhesOI1RY='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
 :root{--bg:#fff;--soft:#f6f6f7;--text:#181b1f;--muted:#5b6066;--line:#e2e3e6;--brand:#1f3cc4;--on-brand:#fff;--tint:#f1f4ff;--warn:#8a5200;--warn-bg:#fff6e5;--bad:#b3261e}
@@ -20,12 +20,12 @@ header .name{font-weight:700;margin-right:auto}
 h1{font-size:22px;line-height:1.3;margin:0}
 h2{font-size:17px;margin:0 0 8px}
 p{margin:0}
-button,input{font:inherit;color:inherit;border-radius:10px;min-height:44px}
+button,input,select{font:inherit;color:inherit;border-radius:10px;min-height:44px}
 button{cursor:pointer;border:1px solid var(--line);background:var(--bg);padding:8px 14px}
 button.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:600}
 button.link{border:0;background:none;color:var(--brand);padding:8px 4px;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
-input{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);padding:10px 12px}
+input,select{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);padding:10px 12px}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 label{display:block;font-size:14px;color:var(--muted);margin:0 0 4px}
 .stack{display:flex;flex-direction:column;gap:12px}
@@ -57,6 +57,9 @@ ul{margin:0;padding:0;list-style:none}
 .options button{max-width:100%;text-align:left}
 .options button[aria-pressed=true]{background:var(--tint);border-color:var(--brand);color:var(--brand);font-weight:600}
 .block{margin-top:24px}
+.brand>summary{border-bottom:1px solid var(--line);font-weight:600}
+.brand[open]>ul{padding-left:12px;border-bottom:1px solid var(--line)}
+input[type=file]{padding:8px;font-size:14px}
 .pitch{background:var(--tint);border-radius:12px;padding:14px}
 .bullets{padding-left:20px;list-style:disc}
 .bullets li{margin-bottom:6px}
@@ -121,14 +124,27 @@ details>summary{cursor:pointer;padding:12px 0}
     <section id="search">
       <label for="q">Название, бренд или название по-корейски</label>
       <input id="q" type="search" autocomplete="off" enterkeyhint="search">
+      <div class="block"><label for="group">Тип товара</label><select id="group"><option value="">Все типы</option></select></div>
       <p id="search-status" class="muted small block" aria-live="polite"></p>
       <ul id="results" class="results"></ul>
+      <div id="brands"></div>
     </section>
 
     <article id="card" hidden></article>
 
     <section id="prices" hidden>
       <h1>Цены</h1>
+      <div class="block">
+        <h2>Проверить новый прайс</h2>
+        <p class="muted small">Покажем, что изменится в наших ценах. Это только просмотр: ни цены, ни карточки не меняются.</p>
+        <form id="pl-form" class="stack box" novalidate>
+          <div><label for="pl-supplier">Чей прайс</label><select id="pl-supplier"></select></div>
+          <div><label for="pl-file">Файл Excel (.xlsx, до 15 МБ)</label><input id="pl-file" type="file" accept=".xlsx"></div>
+          <button class="primary">Показать, что изменится</button>
+          <p id="pl-status" class="small" role="status"></p>
+        </form>
+        <div id="pl-result"></div>
+      </div>
       <details id="manual-box">
         <summary id="manual-title">Заданные вручную</summary>
         <p class="muted small">Все цены, заданные вручную. Чтобы изменить, откройте товар.</p>
@@ -236,6 +252,7 @@ function signOut(message) {
   saveSession(null);
   me = null;
   pick = null;
+  forgetCatalog();
   fromPrices = false;
   // ничего из прошлого входа не остаётся на странице
   for (const id of ["results", "card", "people", "price-list"]) $(id).replaceChildren();
@@ -304,6 +321,7 @@ function route() {
   if (!me) return;
   const [view, id] = location.hash.slice(1).split("/");
   const current = view === "card" && id ? "card" : view === "admin" && me.admin ? "admin" : view === "prices" && me.prices ? "prices" : "search";
+  if (!$("search").hidden && current !== "search") searchScroll = window.scrollY;
   for (const name of ["search", "card", "admin", "prices"]) $(name).hidden = name !== current;
   if (current !== "card") { fromPrices = current === "prices"; pick = null; }
   $("back").hidden = current === "search";
@@ -311,10 +329,11 @@ function route() {
   $("to-admin").hidden = current !== "search" || !me.admin;
   $("to-prices").hidden = current !== "search" || !me.prices;
   $("app-error").textContent = "";
-  window.scrollTo(0, 0);
+  window.scrollTo(0, current === "search" ? searchScroll : 0);
+  if (current === "search") loadCatalog();
   if (current === "card") openCard(id);
   if (current === "admin") loadPeople();
-  if (current === "prices") { loadPrices(); loadPriceTable(); }
+  if (current === "prices") { loadSuppliers(); loadPrices(); loadPriceTable(); }
 }
 addEventListener("hashchange", route);
 $("back").addEventListener("click", () => { location.hash = fromPrices && !$("card").hidden ? "prices" : ""; });
@@ -323,36 +342,101 @@ $("to-admin").addEventListener("click", () => { location.hash = "admin"; });
 
 const showError = (e) => { $("app-error").textContent = e.message; };
 
-/* ---------- поиск ---------- */
-let timer = 0, searchNo = 0;
+/* ---------- поиск и список по брендам ---------- */
+let timer = 0, searchNo = 0, searchScroll = 0;
+// Весь каталог держим в памяти до выхода: пока ничего не введено, он показан по брендам.
+let catalog = null, catalogNo = 0, catalogLoading = false;
+const typed = () => $("q").value.trim().length >= 2;
+
 $("q").addEventListener("input", () => {
   clearTimeout(timer);
+  if (!typed()) return search(); // стёрли — список брендов сразу
   timer = setTimeout(search, 300);
 });
+$("group").addEventListener("change", () => { showBrands(); search(); });
+
+function forgetCatalog() {
+  clearTimeout(timer);
+  catalog = null;
+  catalogNo++;
+  searchNo++;
+  catalogLoading = false;
+  searchScroll = 0;
+  $("brands").replaceChildren();
+  $("group").replaceChildren(el("option", { value: "", textContent: "Все типы" }));
+}
+
+async function loadCatalog() {
+  if (catalog || catalogLoading) return;
+  catalogLoading = true;
+  const no = ++catalogNo;
+  if (!typed()) $("search-status").textContent = "Загружаем список…";
+  try {
+    const r = await api("list");
+    if (!r || no !== catalogNo) return;
+    catalog = r.items;
+    const counts = new Map();
+    for (const x of catalog) if (x.group) counts.set(x.group, (counts.get(x.group) || 0) + 1);
+    const option = (value, text) => el("option", { value, textContent: text });
+    $("group").replaceChildren(option("", `Все типы (${catalog.length})`),
+      ...[...counts].sort((a, b) => a[0].localeCompare(b[0], "ru")).map(([name, n]) => option(name, `${name} (${n})`)));
+    if (!typed()) $("search-status").textContent = "";
+    showBrands();
+  } catch (e) {
+    if (no === catalogNo) { $("search-status").textContent = ""; showError(e); }
+  } finally {
+    if (no === catalogNo) catalogLoading = false;
+  }
+}
+
+function resultRow(item) {
+  const button = el("button", { type: "button" },
+    el("span", { className: "eyebrow", textContent: [item.brand, item.type].filter(Boolean).join(" · ") }),
+    el("b", { textContent: item.title || "" }),
+    item.title_ko ? el("span", { className: "eyebrow", lang: "ko", textContent: item.title_ko }) : null);
+  button.addEventListener("click", () => { location.hash = "card/" + item.id; });
+  return el("li", {}, button);
+}
+
+function showBrands() {
+  $("brands").hidden = typed();
+  if (!catalog) return;
+  const group = $("group").value, brands = new Map();
+  for (const item of catalog) {
+    if (group && item.group !== group) continue;
+    const name = item.brand || "Бренд не указан", key = name.toLowerCase();
+    if (!brands.has(key)) brands.set(key, { name, items: [] });
+    brands.get(key).items.push(item);
+  }
+  const sorted = [...brands.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  $("brands").replaceChildren(...sorted.map((brand) => {
+    const box = el("details", { className: "brand" }, el("summary", { textContent: brand.name + " · " + brand.items.length }));
+    box.addEventListener("toggle", () => {
+      if (!box.open || box.childElementCount > 1) return;
+      const items = brand.items.sort((a, b) => (a.title || "").localeCompare(b.title || "", "ru"));
+      box.append(el("ul", { className: "results" }, ...items.map(resultRow)));
+    });
+    return box;
+  }));
+}
 
 async function search() {
-  const q = $("q").value.trim();
+  const q = $("q").value.trim(), group = $("group").value;
   const no = ++searchNo;
   $("app-error").textContent = "";
-  if (q.length < 2) {
+  $("brands").hidden = typed();
+  if (!typed()) {
     $("results").replaceChildren();
     $("search-status").textContent = "";
     return;
   }
   $("search-status").textContent = "Ищем…";
   try {
-    const r = await api("search", { q });
+    const r = await api("search", { q, group });
     if (!r || no !== searchNo) return;
     $("search-status").textContent = !r.total ? "Ничего не нашли." :
       r.total > r.items.length ? `Показаны ${r.items.length} из ${r.total}. Уточните запрос.` : "";
-    $("results").replaceChildren(...r.items.map((item) => {
-      const button = el("button", { type: "button" },
-        el("span", { className: "eyebrow", textContent: [item.brand, item.type].filter(Boolean).join(" · ") }),
-        el("b", { textContent: item.title || "" }),
-        item.title_ko ? el("span", { className: "eyebrow", lang: "ko", textContent: item.title_ko }) : null);
-      button.addEventListener("click", () => { location.hash = "card/" + item.id; });
-      return el("li", {}, button);
-    }));
+    $("results").replaceChildren(...r.items.map(resultRow));
   } catch (e) {
     if (no === searchNo) { $("search-status").textContent = ""; showError(e); }
   }
@@ -556,6 +640,15 @@ function renderCard(c, own, selected, message) {
     parts.push(group);
   }
   choose(Math.max(0, options.findIndex((o) => selected && sameVariant(o, selected))));
+  if (c.consultant_pitch) parts.push(block("Что сказать клиенту", "pitch", el("p", { textContent: c.consultant_pitch })));
+
+  const suits = [["Тип кожи и волос", c.suits.skin_or_hair_types], ["Задачи", c.suits.concerns]]
+    .filter(([, items]) => items.length)
+    .flatMap(([title, items]) => [el("p", { className: "sub", textContent: title }), bullets(items)]);
+  parts.push(block("Кому подходит", "", ...(suits.length ? suits : [el("p", { className: "muted", textContent: "Нет данных." })])));
+  parts.push(block("Предупреждения", "warn", c.cautions.length ? bullets(c.cautions) : el("p", { textContent: "Нет данных." })));
+
+  // ручная цена и акция — в самом низу, после всех текстов
   if (manual) {
     parts.push(manual.form);
     manual.status.textContent = message?.manual || "";
@@ -564,14 +657,6 @@ function renderCard(c, own, selected, message) {
     parts.push(promo.form);
     promo.status.textContent = message?.promo || "";
   }
-
-  if (c.consultant_pitch) parts.push(block("Что сказать клиенту", "pitch", el("p", { textContent: c.consultant_pitch })));
-
-  const suits = [["Тип кожи и волос", c.suits.skin_or_hair_types], ["Задачи", c.suits.concerns]]
-    .filter(([, items]) => items.length)
-    .flatMap(([title, items]) => [el("p", { className: "sub", textContent: title }), bullets(items)]);
-  parts.push(block("Кому подходит", "", ...(suits.length ? suits : [el("p", { className: "muted", textContent: "Нет данных." })])));
-  parts.push(block("Предупреждения", "warn", c.cautions.length ? bullets(c.cautions) : el("p", { textContent: "Нет данных." })));
 
   $("card").replaceChildren(...parts.filter(Boolean));
 }
@@ -626,6 +711,7 @@ function forgetPriceTable() {
   $("pt-list").replaceChildren();
   $("pt-status").textContent = "";
   $("pt-q").value = "";
+  forgetPreview();
 }
 
 async function loadPriceTable() {
@@ -708,6 +794,183 @@ function showPriceTable() {
   }));
 }
 $("pt-q").addEventListener("input", showPriceTable);
+
+/* ---------- новый прайс: что изменится ---------- */
+// Excel разбирается здесь, в браузере: открываются только список листов, общие строки и нужные листы (картинки —
+// нет), наружу уходят только ячейки из нужных колонок. Какие листы и колонки нужны, говорит сервер.
+const FILE_MAX = 15 * 1024 * 1024, OPEN_MAX = 20 * 1024 * 1024, ROW_MAX = 20000;
+let suppliers = null, previewNo = 0;
+
+function badFile(text) {
+  return Object.assign(new Error(text || "Файл не открывается: это не Excel (.xlsx) или он повреждён."), { readable: true });
+}
+
+function zipReader(buffer) {
+  const view = new DataView(buffer), u16 = (at) => view.getUint16(at, true), u32 = (at) => view.getUint32(at, true);
+  let end = buffer.byteLength - 22;
+  while (end >= 0 && u32(end) !== 0x06054b50) end--;
+  if (end < 0) throw badFile();
+  const entries = new Map();
+  for (let i = 0, at = u32(end + 16); i < u16(end + 10); i++) {
+    if (u32(at) !== 0x02014b50) throw badFile();
+    const name = new TextDecoder().decode(new Uint8Array(buffer, at + 46, u16(at + 28)));
+    entries.set(name, { method: u16(at + 10), size: u32(at + 20), local: u32(at + 42) });
+    at += 46 + u16(at + 28) + u16(at + 30) + u16(at + 32);
+  }
+  let opened = 0;
+  const count = (n) => { opened += n; if (opened > OPEN_MAX) throw badFile("Файл слишком большой: таблица внутри него больше 20 МБ."); };
+  return async (name) => {
+    const e = entries.get(name);
+    if (!e) return null;
+    const packed = new Uint8Array(buffer, e.local + 30 + u16(e.local + 26) + u16(e.local + 28), e.size);
+    const decoder = new TextDecoder();
+    if (e.method === 0) { count(packed.length); return decoder.decode(packed); }
+    if (e.method !== 8) throw badFile();
+    const reader = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+    let text = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      count(value.length);
+      text += decoder.decode(value, { stream: true });
+    }
+  };
+}
+
+function xml(text) {
+  if (text === null) throw badFile();
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) throw badFile();
+  return doc;
+}
+const tags = (node, name) => [...node.getElementsByTagNameNS("*", name)];
+// текст ячейки: все куски <t>, кроме фонетических подсказок
+const textOf = (node) => tags(node, "t").filter((t) => t.parentNode.localName !== "rPh").map((t) => t.textContent).join("")
+  .replace(/_x([0-9A-Fa-f]{4})_/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
+
+function sheetRows(doc, shared, spec, sheet) {
+  const rows = [], wanted = new Set([...spec.keep, ...spec.flag]);
+  let number = 0;
+  for (const row of tags(doc, "row")) {
+    number = Number(row.getAttribute("r")) || number + 1;
+    const cells = [];
+    for (const c of tags(row, "c")) {
+      const letters = (c.getAttribute("r") || "").match(/^[A-Z]+/);
+      const column = letters ? [...letters[0]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1 : -1;
+      if (!wanted.has(column)) continue;
+      const type = c.getAttribute("t"), v = tags(c, "v")[0]?.textContent ?? null;
+      let value = type === "inlineStr" ? textOf(c) : v === null ? null : type === "s" ? shared[Number(v)] ?? null
+        : type === "str" || type === "e" ? v : type === "b" ? v === "1" : Number(v);
+      // из этой колонки сервер хочет знать только «там число»; саму сумму не отправляем
+      if (spec.flag.includes(column) && !spec.head[sheet][number]) value = typeof value === "number" ? 1 : null;
+      if (value !== null && value !== "") cells[column] = value;
+    }
+    if (!cells.length) continue;
+    if (number > ROW_MAX) throw badFile("Файл слишком большой: в листе больше 20 000 строк.");
+    while (rows.length < number - 1) rows.push([]);
+    rows[number - 1] = Array.from(cells, (x) => x ?? null);
+  }
+  return rows;
+}
+
+async function readPriceList(file, spec) {
+  if (file.size > FILE_MAX) throw badFile("Файл больше 15 МБ.");
+  try {
+    const read = zipReader(await file.arrayBuffer());
+    const links = new Map(tags(xml(await read("xl/_rels/workbook.xml.rels")), "Relationship").map((r) => [r.getAttribute("Id"), r.getAttribute("Target")]));
+    const found = tags(xml(await read("xl/workbook.xml")), "sheet").map((s) => ({
+      name: s.getAttribute("name"),
+      target: links.get(s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id")) || "",
+    }));
+    const names = found.map((s) => s.name), sheets = {};
+    // чужой файл не разбираем: сервер объяснит по названиям листов
+    if (spec.sheets.every((n) => names.includes(n)) && names.length === spec.sheets.length) {
+      const strings = await read("xl/sharedStrings.xml");
+      const shared = strings === null ? [] : tags(xml(strings), "si").map(textOf);
+      for (const sheet of found) {
+        const path = sheet.target.startsWith("/") ? sheet.target.slice(1) : "xl/" + sheet.target;
+        sheets[sheet.name] = sheetRows(xml(await read(path)), shared, spec, sheet.name);
+      }
+    }
+    return { names, sheets };
+  } catch (e) {
+    throw e.readable ? e : badFile();
+  }
+}
+
+function forgetPreview() {
+  suppliers = null;
+  previewNo++;
+  $("pl-form").reset();
+  $("pl-supplier").replaceChildren();
+  $("pl-status").textContent = "";
+  $("pl-result").replaceChildren();
+}
+
+async function loadSuppliers() {
+  if (suppliers) return;
+  const no = previewNo;
+  try {
+    const r = await api("prices_preview");
+    if (!r || no !== previewNo) return;
+    suppliers = r.suppliers;
+    $("pl-supplier").replaceChildren(el("option", { value: "", textContent: "Выберите" }),
+      ...suppliers.map((s) => el("option", { value: s.id, textContent: s.label })));
+  } catch (e) { if (no === previewNo) showError(e); }
+}
+
+const won = (amount) => (amount === null ? "цены нет" : money({ amount, currency: "KRW" }));
+
+function previewList(title, hint, items, line) {
+  const box = el("details", { className: "brand", open: items.length > 0 && items.length <= 10 },
+    el("summary", { textContent: title + ": " + items.length }));
+  if (hint && items.length) box.append(el("p", { className: "muted small", textContent: hint }));
+  box.append(el("ul", { className: "results" }, ...items.map((x) => el("li", {}, ...line(x)))));
+  return box;
+}
+
+function showPreview(r) {
+  const goods = (x) => [
+    el("b", { textContent: x.title }),
+    el("span", { className: "eyebrow", textContent: [x.shade, x.volume].filter(Boolean).join(" · ") }),
+    el("span", { textContent: won(x.was) + " → " + won(x.will) }),
+    x.manual ? el("span", { className: "eyebrow", textContent: "Задана вручную: " + won(x.manual) + ". Она останется." }) : null,
+  ].filter(Boolean);
+  $("pl-result").replaceChildren(
+    el("p", { className: "small", textContent: "Без изменений: " + r.same + ". Сравнили с ценами от " + fullDay(r.made) + "." }),
+    previewList("Изменятся", "Было → станет.", r.changed, goods),
+    previewList("Пропали из прайса", "Этих товаров в новом файле нет. Справа — цена, которая получится без него.", r.gone, goods),
+    previewList("Новые в прайсе, карточек нет", "", r.fresh, (name) => [el("span", { textContent: name })]),
+    previewList("С ручной ценой: проверьте", "Расчётная меняется, пропадает или выше ручной.", r.manual, goods));
+}
+
+for (const id of ["pl-supplier", "pl-file"]) {
+  $(id).addEventListener("change", () => { previewNo++; $("pl-status").textContent = ""; $("pl-result").replaceChildren(); });
+}
+$("pl-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const status = $("pl-status"), spec = suppliers?.find((s) => s.id === $("pl-supplier").value), file = $("pl-file").files[0];
+  status.className = "small error";
+  if (!spec || !file) { status.textContent = "Выберите, чей прайс, и файл."; return; }
+  const no = ++previewNo;
+  $("pl-result").replaceChildren();
+  submit(ev.target, status, async () => {
+    status.className = "small";
+    status.textContent = "Читаем файл…";
+    try {
+      const body = await readPriceList(file, spec);
+      if (no !== previewNo) return;
+      const r = await api("prices_preview", { supplier: spec.id, ...body });
+      if (!r || no !== previewNo) return;
+      status.textContent = "Готово. Ничего не изменено.";
+      showPreview(r);
+    } catch (e) {
+      if (no !== previewNo) return; // ошибка от прежнего файла или после выхода
+      status.className = "small error";
+      throw e;
+    }
+  });
+});
 
 /* ---------- админка ---------- */
 const when = (iso) => iso ? "Заходил " + new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Ещё не заходил";
