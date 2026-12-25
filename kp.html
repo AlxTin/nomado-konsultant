@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LSALnytpM0slkzrp1n2kxOeMkTW+3xYfvYKDUeb7lgw='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NoE10NTQEHubqDPkD/pUSuvn34ryBP2hgCkWYrJgij8='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Кабинет управления · КП для оптовиков</title>
 <style>
 :root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--ok:#15803d;--bad:#b42318;--warn:#8a5a00;--tabs:#e3e5e8;--pick:#eef3ff}
@@ -76,7 +76,7 @@ ul{margin:0;padding:0;list-style:none}
 <p id="app-error" class="error" role="alert"></p>
 
 <div class="sub" id="sub" hidden>
-  <button data-go="pos" aria-current="page">Позиции</button><button data-go="build">Собрать КП</button><button data-go="hist">История</button><button data-go="set">Настройки</button>
+  <button data-go="pos" aria-current="page">Позиции</button><button data-go="build">Собрать КП</button><button data-go="hist">Все КП</button><button data-go="set">Настройки</button>
 </div>
 
 <section id="v-pos" hidden>
@@ -131,7 +131,48 @@ ul{margin:0;padding:0;list-style:none}
 </section>
 
 <section id="v-hist" hidden>
-  <div class="panel"><h1>История КП</h1><ul class="list" id="hist"></ul></div>
+  <div class="panel"><h1>Все КП</h1><p class="small muted">У каждого КП одна постоянная ссылка для клиента. Клиент видит КП только после «Подтвердить».</p><ul class="list" id="hist"></ul></div>
+</section>
+
+<section id="v-doc" hidden>
+  <div class="panel">
+    <p style="margin:0 0 6px"><button class="link" id="d-back">← Все КП</button></p>
+    <h1 id="d-title">КП</h1>
+    <p class="small" id="d-state"></p>
+    <div class="row" style="margin-top:8px">
+      <label class="grow">Ссылка для клиента (не меняется)<input type="text" id="d-link" readonly></label>
+      <button class="btn light" id="d-copy">Скопировать</button>
+    </div>
+    <p class="small muted" id="d-from"></p>
+  </div>
+  <div class="panel" id="d-edit">
+    <h2>Клиент и цены</h2>
+    <div class="row">
+      <label class="grow">Название клиента<input type="text" id="d-imya" maxlength="80"></label>
+      <label class="grow">Вид бизнеса<input type="text" id="d-biznes" maxlength="60"></label>
+      <label class="grow">Город<input type="text" id="d-gorod" maxlength="60"></label>
+      <label class="grow">Страна<input type="text" id="d-strana" maxlength="60"></label>
+    </div>
+    <p class="small muted" style="margin:10px 0 4px">Какие уровни цен показать клиенту</p>
+    <div class="chips" id="d-urovni"></div>
+    <p style="margin-top:10px"><button class="btn light" id="d-save">Сохранить</button></p>
+    <h2 style="margin-top:14px">Добавить позиции</h2>
+    <input type="search" id="d-q" placeholder="Название, бренд или штрихкод" style="width:100%">
+    <ul class="list" id="d-found"></ul>
+  </div>
+  <div class="panel" style="padding:6px 10px">
+    <p class="small muted" id="d-count" style="margin:8px 4px"></p>
+    <table><thead id="d-head"></thead><tbody id="d-rows"></tbody></table>
+    <div id="d-out-box" hidden><h2 style="margin:14px 4px 6px">Убраны из КП</h2><ul class="list" id="d-out"></ul></div>
+  </div>
+  <div class="bulk">
+    <div class="row">
+      <button class="btn" id="d-confirm">Подтвердить КП</button>
+      <button class="btn light" id="d-unconfirm">Снять подтверждение</button>
+      <button class="btn light" id="d-file">Скачать Excel</button>
+    </div>
+    <p class="small" id="d-status" role="status"></p>
+  </div>
 </section>
 
 <section id="v-set" hidden>
@@ -218,10 +259,10 @@ const S = { items: [], razdely: [], nalichie: {}, picked: new Set(), shown: 200,
 
 /* ---------- переключение экранов ---------- */
 function show(view) {
-  for (const v of ["pos", "build", "hist", "set"]) $("v-" + v).hidden = v !== view;
+  for (const v of ["pos", "build", "hist", "set", "doc"]) $("v-" + v).hidden = v !== view;
   for (const b of $("sub").querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.go === view ? "page" : "false");
   $("app-error").textContent = "";
-  const load = { pos: loadPositions, build: loadBuild, hist: loadHistory, set: loadSettings }[view];
+  const load = { pos: loadPositions, build: loadBuild, hist: loadHistory, set: loadSettings, doc: loadDoc }[view];
   load().catch((e) => { $("app-error").textContent = e.message; });
 }
 $("sub").addEventListener("click", (e) => { const go = e.target.dataset?.go; if (go) show(go); });
@@ -328,26 +369,118 @@ $("k-go").addEventListener("click", async () => {
   try {
     const r = await api("kp_build", { brendy: picked("k-brands"), razdely: picked("k-razdely"), strana: $("k-strana").value, biznes: $("k-biznes").value, imya: $("k-imya").value, tolko_v_nalichii: $("k-stock").checked });
     if (!r) return;
-    download(r.file_name, r.file_b64);
     $("k-status").className = "ok";
-    $("k-status").textContent = `Готово: позиций ${r.pozicij}, файл «${r.file_name}» скачан.` + (r.ne_najdeny.length ? " Не нашлось: " + r.ne_najdeny.join(", ") + "." : "");
+    $("k-status").textContent = `Готово: позиций ${r.pozicij}.` + (r.ne_najdeny.length ? " Не нашлось: " + r.ne_najdeny.join(", ") + "." : "") + " Открываю КП для проверки…";
+    openDoc(r.id);
   } catch (e) { $("k-status").className = "error"; $("k-status").textContent = e.message; }
   finally { $("k-go").disabled = false; }
 });
 
-/* ---------- история ---------- */
+/* ---------- все КП ---------- */
+const when = (t) => new Date(t).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const STATUS = { chernovik: "черновик — клиент видит «готовится»", podtverzhdeno: "подтверждено — клиент видит КП" };
+const linkOf = (s) => new URL(s, location.href).href;
+async function copy(text, where) {
+  try { await navigator.clipboard.writeText(text); where.textContent = "Ссылка скопирована."; } catch { where.textContent = "Не получилось скопировать: выделите ссылку вручную."; }
+}
 async function loadHistory() {
   const r = await api("kp_history");
   if (!r) return;
-  const when = (t) => new Date(t).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const what = (z) => [Array.isArray(z.brendy) && z.brendy.length ? z.brendy.join(", ") : typeof z.brendy === "string" ? z.brendy : "все бренды",
     Array.isArray(z.razdely) && z.razdely.length ? z.razdely.join(", ") : typeof z.razdely === "string" ? z.razdely : "все разделы"].join(" · ");
   $("hist").replaceChildren(...(r.items.length ? r.items.map((x) => {
-    const b = el("button", { className: "btn light", textContent: "Скачать" });
-    b.addEventListener("click", async () => { try { const f = await api("kp_file", { id: x.id }); if (f) download(f.file_name, f.file_b64); } catch (e) { $("app-error").textContent = e.message; } });
-    const who = [x.klient.imya, x.klient.biznes, x.klient.strana].filter(Boolean).join(", ") || "клиент не указан";
-    return el("li", {}, el("div", {}, el("div", { textContent: who }), el("div", { className: "small muted", textContent: `${when(x.created_at)} · ${x.made_by} · ${what(x.zapros)} · позиций ${x.pozicij}` })), b);
+    const b = el("button", { className: "btn light", textContent: "Открыть" });
+    b.addEventListener("click", () => openDoc(x.id));
+    const who = [x.klient.imya, x.klient.biznes, x.klient.gorod, x.klient.strana].filter(Boolean).join(", ") || "клиент не указан";
+    return el("li", {}, el("div", {}, el("div", { textContent: who }),
+      el("div", { className: "small muted", textContent: `${when(x.created_at)} · ${x.made_by} · ${what(x.zapros)} · позиций ${x.pozicij}` }),
+      el("span", { className: "tag " + (x.status === "podtverzhdeno" ? "v_nalichii" : "pod_zakaz"), textContent: x.status === "podtverzhdeno" ? "подтверждено" : "черновик" })), b);
   }) : [el("li", { className: "muted", textContent: "Пока ни одного КП." })]));
+}
+
+/* ---------- одно КП: правка, подтверждение ---------- */
+const D = { id: null, doc: null, items: null };
+function openDoc(id) { D.id = id; show("doc"); }
+$("d-back").addEventListener("click", () => show("hist"));
+async function loadDoc() {
+  const d = await api("kp_doc", { id: D.id });
+  if (!d) return;
+  D.doc = d;
+  const draft = d.status === "chernovik";
+  const who = [d.klient.imya, d.klient.biznes, d.klient.gorod, d.klient.strana].filter(Boolean).join(", ") || "клиент не указан";
+  $("d-title").textContent = "КП № " + d.id + " · " + who;
+  $("d-state").textContent = "Состояние: " + STATUS[d.status] + (d.confirmed_by && !draft ? ` (${d.confirmed_by}, ${when(d.confirmed_at)})` : "");
+  $("d-state").className = "small " + (draft ? "" : "ok");
+  $("d-link").value = linkOf(d.ssylka);
+  const dop = d.zapros?.dop;
+  $("d-from").textContent = `Создал: ${d.made_by}` + (d.lead_id ? ` · сделка amoCRM № ${d.lead_id}` : "") + (dop?.summa_zakaza ? ` · сумма со слов клиента: ${dop.summa_zakaza}` : "") + (dop?.forma_biznesa ? ` · форма: ${dop.forma_biznesa}` : "");
+  $("d-edit").hidden = !draft;
+  $("d-confirm").hidden = !draft; $("d-unconfirm").hidden = draft;
+  for (const f of ["imya", "biznes", "gorod", "strana"]) $("d-" + f).value = d.klient[f] ?? "";
+  $("d-urovni").replaceChildren(...["gold", "silver", "bronze"].map((u) => el("label", {}, el("input", { type: "checkbox", value: u, checked: d.pokazat.includes(u) }), u[0].toUpperCase() + u.slice(1))));
+  $("d-head").replaceChildren(el("tr", {}, ...d.kp.columns.map(([h]) => el("th", { textContent: h })), draft ? el("th") : null));
+  $("d-rows").replaceChildren(...d.kp.rows.map((r, i) => {
+    const tr = el("tr", {}, ...r.map((v, j) => { const td = el("td", { textContent: typeof v === "number" && j >= 5 ? money(v) : v ?? "" }); if (typeof v === "number" && j >= 5) { td.className = "num"; td.dataset.h = d.kp.columns[j][0] + ":"; } return td; }));
+    if (draft) {
+      const x = el("button", { className: "link", textContent: "убрать" });
+      x.addEventListener("click", () => setDoc({ isklyucheno: [...new Set([...d.isklyucheno, d.pozicii[i].key])], dobavleno: d.dobavleno.filter((k) => k !== d.pozicii[i].key) }));
+      tr.append(el("td", {}, x));
+    }
+    return tr;
+  }));
+  $("d-count").textContent = `Позиций в КП: ${d.kp.rows.length}` + (draft ? " · цены и наличие — по рабочему прайсу на сейчас" : " · вид заморожен при подтверждении");
+  await drawOut();
+  $("d-q").value = ""; $("d-found").replaceChildren();
+  $("d-status").textContent = "";
+}
+// убранные вручную позиции: можно вернуть
+async function drawOut() {
+  const d = D.doc;
+  if (d.status !== "chernovik") { $("d-out-box").hidden = true; return; }
+  D.items ??= (await api("kp_positions"))?.items ?? [];
+  const inKp = new Set(d.pozicii.map((p) => p.key));
+  const out = d.isklyucheno.filter((x) => !inKp.has(x));
+  $("d-out-box").hidden = out.length === 0;
+  $("d-out").replaceChildren(...out.map((key) => {
+    const t = D.items.find((x) => x.key === key);
+    const b = el("button", { className: "btn light", textContent: "Вернуть" });
+    b.addEventListener("click", () => setDoc({ isklyucheno: d.isklyucheno.filter((x) => x !== key) }));
+    return el("li", {}, el("span", { textContent: t ? t.brand + " · " + t.product : key }), b);
+  }));
+}
+async function setDoc(patch) {
+  const d = D.doc;
+  $("d-status").textContent = "Сохраняю…";
+  try {
+    const r = await api("kp_doc_set", { id: d.id, ...patch });
+    if (r) await loadDoc();
+  } catch (e) { $("d-status").textContent = e.message; }
+}
+$("d-q").addEventListener("input", async () => {
+  const q = $("d-q").value.trim().toLowerCase();
+  if (q.length < 2) { $("d-found").replaceChildren(); return; }
+  D.items ??= (await api("kp_positions"))?.items ?? [];
+  const inKp = new Set(D.doc.pozicii.map((p) => p.key));
+  const list = D.items.filter((t) => !inKp.has(t.key) && (t.product + " " + t.brand + " " + t.code).toLowerCase().includes(q)).slice(0, 20);
+  $("d-found").replaceChildren(...list.map((t) => {
+    const b = el("button", { className: "btn light", textContent: "Добавить" });
+    b.addEventListener("click", () => setDoc({ dobavleno: [...new Set([...D.doc.dobavleno, t.key])], isklyucheno: D.doc.isklyucheno.filter((x) => x !== t.key) }));
+    return el("li", {}, el("span", { textContent: t.brand + " · " + t.product }), b);
+  }));
+});
+$("d-save").addEventListener("click", () => setDoc({
+  klient: { imya: $("d-imya").value, biznes: $("d-biznes").value, gorod: $("d-gorod").value, strana: $("d-strana").value },
+  pokazat: [...$("d-urovni").querySelectorAll("input:checked")].map((x) => x.value),
+}));
+$("d-copy").addEventListener("click", () => copy($("d-link").value, $("d-status")));
+$("d-file").addEventListener("click", async () => { try { const f = await api("kp_file", { id: D.doc.id }); if (f) download(f.file_name, f.file_b64); } catch (e) { $("d-status").textContent = e.message; } });
+for (const [id, action, done] of [["d-confirm", "kp_confirm", "Подтверждено: клиент по ссылке видит это КП."], ["d-unconfirm", "kp_unconfirm", "Подтверждение снято: клиент по ссылке видит «КП готовится». Ссылка та же."]]) {
+  $(id).addEventListener("click", async () => {
+    $(id).disabled = true;
+    try { const r = await api(action, { id: D.doc.id }); if (r) { await loadDoc(); $("d-status").textContent = done + (r.amo === "ok" ? " Сделка в amoCRM переведена на «Условия и прайс отправлены»." : r.amo && r.amo !== "без сделки" ? " amoCRM: " + r.amo + " — переведите сделку вручную." : ""); } }
+    catch (e) { $("d-status").textContent = e.message; }
+    finally { $(id).disabled = false; }
+  });
 }
 
 /* ---------- настройки ---------- */

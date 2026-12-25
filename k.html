@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8Bm8+C/P0zqc2+yasftYbkQR7e/C1T2REJ5j6iCVSMk='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>NOMADO BEAUTY · коммерческое предложение</title>
+<style>
+:root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--ink:#14171a;--on-ink:#fff;--bad:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1113;--panel:#191c1f;--soft:#22262a;--text:#eceef1;--muted:#a3a9b0;--line:#2d3237;--ink:#eceef1;--on-ink:#14171a;--bad:#ff9d95}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}
+main{max-width:1100px;margin:0 auto;padding:16px 14px 48px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+h1{font-size:20px;margin:0 0 8px}
+.muted{color:var(--muted)}.small{font-size:14px}
+.lines p{margin:2px 0}
+.lvl{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.lvl div{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:14px}
+.lvl b{display:block;margin-bottom:2px}
+.btn{display:inline-block;border:0;border-radius:10px;background:var(--ink);color:var(--on-ink);font:inherit;font-weight:600;padding:10px 18px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+input[type=search]{font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;flex:1 1 220px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td:nth-last-child(-n+2){white-space:nowrap}
+@media (max-width:700px){
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border-bottom:1px solid var(--line);padding:8px 0}
+  td{border:0;padding:1px 0}
+  td.num{text-align:left}
+  td[data-h]::before{content:attr(data-h) ": ";color:var(--muted)}
+}
+</style>
+</head>
+<body>
+<main>
+<p id="state" class="muted">Загружаю…</p>
+<div id="kp" hidden>
+  <div class="panel">
+    <h1 id="title"></h1>
+    <div class="lines small" id="lines"></div>
+    <div class="lvl" id="lvl"></div>
+  </div>
+  <div class="panel">
+    <div class="row" style="margin-bottom:10px">
+      <input type="search" id="q" placeholder="Поиск: бренд или товар" aria-label="Поиск по КП">
+      <button class="btn" id="dl">Скачать Excel</button>
+    </div>
+    <p class="small muted" id="count"></p>
+    <table><thead id="head"></thead><tbody id="rows"></tbody></table>
+  </div>
+</div>
+</main>
+<!--CONFIG-->
+<script>
+"use strict";
+// Коммерческое предложение NOMADO BEAUTY по постоянной ссылке k.html#<номер>. Без входа: сервер отдаёт только подтверждённое КП,
+// без закупки. Номер в части адреса после # не уходит на сервер страниц и в заголовок Referer. Данные вставляются через textContent.
+{
+const CONFIG = Object.assign({ apiBase: "https://lgriwcozgjsurngmxevv.supabase.co", publishableKey: "" }, window.KONSULTANT_CONFIG);
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); for (const c of kids) if (c !== null && c !== undefined) n.append(c); return n; };
+const token = location.hash.slice(1);
+async function call(body) {
+  if (!CONFIG.publishableKey) CONFIG.publishableKey = (await (await fetch(CONFIG.apiBase + "/functions/v1/konsultant")).json()).publishableKey;
+  const r = await fetch(CONFIG.apiBase + "/functions/v1/konsultant", { method: "POST", headers: { "Content-Type": "application/json", apikey: CONFIG.publishableKey }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 404 ? "Коммерческое предложение не найдено. Проверьте ссылку." : "Не получилось открыть. Попробуйте позже.");
+  return data;
+}
+function draw(kp) {
+  $("title").textContent = kp.title;
+  $("lines").replaceChildren(...kp.lines.map((t) => el("p", { textContent: t })));
+  $("lvl").replaceChildren(...kp.urovni.map((u) => el("div", {}, el("b", { textContent: u.title }), ...u.urovni.map(([n, p]) => el("span", { textContent: `${n} — ${p}. ` })))));
+  $("head").replaceChildren(el("tr", {}, ...kp.columns.map(([h]) => el("th", { textContent: h }))));
+  const money = (v) => typeof v === "number" ? v.toLocaleString("ru-RU") : v;
+  const all = kp.rows.map((r) => {
+    const tr = el("tr", {}, ...r.map((v, i) => {
+      const td = el("td", { textContent: money(v ?? "") });
+      if (typeof v === "number" && i > 0) td.className = "num";
+      if (i > 0) td.dataset.h = kp.columns[i][0];
+      return td;
+    }));
+    return { tr, text: (r[1] + " " + r[2]).toLowerCase() };
+  });
+  const filter = () => {
+    const q = $("q").value.trim().toLowerCase();
+    const shown = all.filter((x) => !q || x.text.includes(q));
+    $("rows").replaceChildren(...shown.map((x) => x.tr));
+    $("count").textContent = `Позиций: ${shown.length}` + (q ? ` из ${all.length}` : "");
+  };
+  $("q").addEventListener("input", filter);
+  filter();
+  $("state").hidden = true; $("kp").hidden = false;
+}
+$("dl").addEventListener("click", async () => {
+  try {
+    const f = await call({ action: "otkryt_kp_file", token });
+    if (!f.file_b64) return;
+    const bin = atob(f.file_b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = el("a", { href: url, download: f.file_name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch (e) { $("count").textContent = e.message; }
+});
+(async () => {
+  if (!/^[A-Za-z0-9_-]{32}$/.test(token)) throw new Error("Коммерческое предложение не найдено. Проверьте ссылку.");
+  const r = await call({ action: "otkryt_kp", token });
+  if (r.status !== "gotovo") { $("state").textContent = "Коммерческое предложение готовится. Менеджер пришлёт сообщение, когда оно будет готово, — откройте эту же ссылку."; return; }
+  document.title = r.kp.title;
+  draw(r.kp);
+})().catch((e) => { $("state").textContent = e.message; $("state").style.color = "var(--bad)"; });
+}
+</script>
+</body>
+</html>
