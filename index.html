@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fFtg7knDY87RgHxtzxw5FNHUVweAvVip/Bs7DPh9azk='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4QI51crL1sn8BGdKU+DZxL0wzcx13q0PlggdWiw0fDc='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Карточки NOMADO</title>
 <style>
 :root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--say:#14171a;--on-say:#f5f6f8;--say-head:#b9bfc6;--warn:#7a4a00;--warn-bg:#fff4df;--bad:#b3261e;--r:16px;--gap:12px;--pad:16px}
@@ -144,7 +144,11 @@ form.panel h2{margin:0}
 .pick>button{flex:1;min-width:0}
 .low{color:var(--warn);font-weight:600}
 .history li{margin-top:8px}
-#pl-list h2,#pl-list h3{margin:24px 0 0}
+.sup{margin-top:18px}
+.sup+.sup{border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
+.sup h3{font-size:17px;line-height:1.3;margin:0 0 4px}
+#pl-saved{margin:6px 0;outline:none}
+.up,.entry>button{width:100%}
 .entry{padding:14px 0}
 .tag{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:8px;background:var(--ink);color:var(--on-ink);font-size:13px;font-weight:600}
 .entry>b,.entry>.eyebrow{display:block}
@@ -184,6 +188,7 @@ form.panel h2{margin:0}
 
 @media (min-width:760px){
 .row button{flex:none}
+.up,.entry>button{width:auto}
 .stack>*{max-width:480px}
 .pt .g{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}
 .pt .how .g{grid-template-columns:minmax(0,1fr) auto}
@@ -253,15 +258,8 @@ nav{max-width:420px}
     <section id="prices" hidden>
       <h1>Цены</h1>
       <div class="panel">
-        <h2>Реестр прайсов</h2>
-        <p class="muted small">Сохраните новый прайс в реестр — цены от этого не меняются. Потом посмотрите, что изменится, и примените нужный. Чтобы вернуть прежние цены, примените прежний прайс.</p>
-        <form id="pl-form" class="stack box" novalidate>
-          <div><label for="pl-supplier">Чей прайс</label><span class="select"><select id="pl-supplier"></select></span></div>
-          <div><label for="pl-date">Дата прайса</label><input id="pl-date" type="date"></div>
-          <div><label for="pl-file">Файл Excel (.xlsx, до 15 МБ)</label><input id="pl-file" type="file" accept=".xlsx"></div>
-          <button class="primary">Сохранить в реестр</button>
-          <p id="pl-status" class="small" role="status"></p>
-        </form>
+        <h2>Прайсы поставщиков</h2>
+        <p class="muted small">Новый прайс сам цены не меняет. Сначала посмотрите, что изменится, потом примените. Чтобы вернуть прежние цены, примените прежний прайс.</p>
         <p id="pl-done" class="small" role="status"></p>
         <div id="pl-list"></div>
       </div>
@@ -1074,7 +1072,7 @@ $("pt-q").addEventListener("input", showPriceTable);
 // Excel разбирается здесь, в браузере: открываются только список листов, общие строки и нужные листы (картинки —
 // нет), наружу уходят только ячейки из нужных колонок. Какие листы и колонки нужны, говорит сервер.
 const FILE_MAX = 15 * 1024 * 1024, OPEN_MAX = 20 * 1024 * 1024, ROW_MAX = 20000;
-let suppliers = null, previewNo = 0, loginNo = 0; // loginNo — ответы прежнего входа выбрасываются
+let saved = null, previewNo = 0, loginNo = 0; // loginNo — ответы прежнего входа выбрасываются
 
 function badFile(text) {
   return Object.assign(new Error(text || "Файл не открывается: это не Excel (.xlsx) или он повреждён."), { readable: true });
@@ -1149,6 +1147,9 @@ function sheetRows(doc, shared, spec, sheet) {
 }
 
 async function readPriceList(file, spec) {
+  const start = [...new Uint8Array(await file.slice(0, 4).arrayBuffer())].map((x) => x.toString(16).padStart(2, "0")).join("");
+  if (start === "25504446") throw badFile("Это PDF: цены из него точно не прочитать. Попросите у поставщика этот прайс в Excel (.xlsx).");
+  if (start === "d0cf11e0") throw badFile("Это старый Excel (.xls) или файл с паролем. Откройте его в Excel и сохраните как .xlsx без пароля.");
   if (file.size > FILE_MAX) throw badFile("Файл больше 15 МБ.");
   try {
     const read = zipReader(await file.arrayBuffer());
@@ -1174,12 +1175,9 @@ async function readPriceList(file, spec) {
 }
 
 function forgetRegistry() {
-  suppliers = null;
+  saved = null;
   previewNo++;
   loginNo++;
-  $("pl-form").reset();
-  $("pl-supplier").replaceChildren();
-  $("pl-status").textContent = "";
   $("pl-done").textContent = "";
   $("pl-list").replaceChildren();
   $("pt-note").textContent = "";
@@ -1200,17 +1198,16 @@ async function loadRegistry() {
 }
 
 function showRegistry(r) {
-  if (!suppliers) {
-    suppliers = r.suppliers;
-    $("pl-supplier").replaceChildren(el("option", { value: "", textContent: "Выберите" }),
-      ...suppliers.map((s) => el("option", { value: s.id, textContent: s.label })));
-  }
-  $("pl-list").replaceChildren(...r.suppliers.flatMap((s) => [
-    el("h2", { className: "block", textContent: s.label }),
+  const note = saved;
+  saved = null;
+  $("pl-list").replaceChildren(...r.suppliers.map((s) => el("section", { className: "sup" },
+    el("h3", { textContent: s.label }),
+    ...(note?.supplier === s.id ? [savedNote(note.text)] : []),
     el("ul", { className: "registry" },
       ...r.lists.filter((l) => l.supplier === s.id).map((l) => registryEntry(s, l)),
-      registryEntry(s, { id: null, status: r.baseline[s.id] ? "active" : "former", made: r.made })),
-  ]));
+      registryEntry(s, { id: null, version: 1, status: r.baseline[s.id] ? "active" : "former", made: r.made, ...r.base[s.id] })),
+    ...uploadNodes(s))));
+  $("pl-saved")?.focus();
   // таблица закупочных цен собирается на компьютере и прайсы с сайта в неё не входят
   const applied = r.suppliers.flatMap((s) => r.lists.filter((l) => l.supplier === s.id && l.status === "active")
     .map((l) => s.label + ": " + listName(l) + " (применён " + moment(l.applied_at) + ")"));
@@ -1219,18 +1216,25 @@ function showRegistry(r) {
   $("pt-note").hidden = !applied.length;
 }
 
+// фокус — чтобы сообщение прочитал экранный диктор: форма, где нажимали «Сохранить», уже исчезла
+function savedNote(text) {
+  return el("p", { id: "pl-saved", className: "small", tabIndex: -1, textContent: text });
+}
+
 // entry.id === null — прайс, загруженный с компьютера: он есть всегда
 function registryEntry(supplier, entry) {
   const base = entry.id === null;
-  const name = base ? "Прайс с компьютера" + (entry.made ? " (данные от " + fullDay(entry.made) + ")" : "") : listName(entry);
+  const name = "Версия " + entry.version + " · " + (entry.price_date ? "прайс от " + fullDay(entry.price_date)
+    : "данные от " + fullDay(entry.made));
   const item = el("li", { className: "entry" }, ...[
     el("b", { textContent: name }),
+    entry.file_name ? el("span", { className: "eyebrow", textContent: entry.file_name }) : null,
+    el("span", { className: "eyebrow", textContent: base ? "Загружен с компьютера" : "Загрузка: " + entry.uploaded_by + ", " + moment(entry.uploaded_at) }),
+    entry.applied_at ? el("span", { className: "eyebrow", textContent: "Применение: " + entry.applied_by + ", " + moment(entry.applied_at) }) : null,
     el("span", { className: entry.status === "active" ? "tag" : "eyebrow", textContent: STATUS[entry.status] }),
-    base ? null : el("span", { className: "eyebrow", textContent: "Загрузил " + entry.uploaded_by + ", " + moment(entry.uploaded_at) }),
-    entry.applied_at ? el("span", { className: "eyebrow", textContent: "Применил " + entry.applied_by + ", " + moment(entry.applied_at) }) : null,
   ].filter(Boolean));
   if (entry.status === "active") return item;
-  const show = el("button", { type: "button", textContent: "Показать, что изменится" });
+  const show = el("button", { type: "button", className: entry.status === "new" ? "primary" : "", textContent: "Показать, что изменится" });
   const status = el("p", { className: "small" });
   status.setAttribute("role", "status");
   const result = el("div", {});
@@ -1302,33 +1306,56 @@ function previewNodes(r) {
   ];
 }
 
-for (const id of ["pl-supplier", "pl-date", "pl-file"]) $(id).addEventListener("change", () => { $("pl-status").textContent = ""; });
-$("pl-form").addEventListener("submit", (ev) => {
-  ev.preventDefault();
-  const status = $("pl-status"), spec = suppliers?.find((s) => s.id === $("pl-supplier").value);
-  const file = $("pl-file").files[0], date = $("pl-date").value;
-  status.className = "small error";
-  if (!spec || !date || !file) { status.textContent = "Выберите, чей прайс, дату и файл."; return; }
-  const no = loginNo;
-  $("pl-done").textContent = "";
-  submit(ev.target, status, async () => {
-    status.className = "small";
-    status.textContent = "Читаем файл…";
-    try {
-      const body = await readPriceList(file, spec);
-      if (no !== loginNo) return;
-      const r = await api("prices_upload", { supplier: spec.id, price_date: date, file_name: file.name, ...body });
-      if (!r || no !== loginNo) return;
-      ev.target.reset();
-      status.textContent = r.existed ? "Такой прайс уже есть в реестре." : "Сохранён в реестр. Цены не менялись.";
-      await loadRegistry();
-    } catch (e) {
-      if (no !== loginNo) return;
-      status.className = "small error";
-      throw e;
-    }
+// «Загрузить прайс» у поставщика: открывает форму, после сохранения список перерисовывается
+function uploadNodes(spec) {
+  const open = el("button", { type: "button", className: "up", textContent: "Загрузить прайс" });
+  open.setAttribute("aria-label", "Загрузить прайс " + spec.label);
+  const file = el("input", { type: "file", accept: ".xlsx", id: "pl-file-" + spec.id });
+  const date = el("input", { type: "date", id: "pl-date-" + spec.id });
+  const status = el("p", { className: "small error" });
+  status.setAttribute("role", "status");
+  const cancel = el("button", { type: "button", className: "link", textContent: "Отмена" });
+  const form = el("form", { className: "stack box", noValidate: true, hidden: true },
+    el("div", {}, el("label", { htmlFor: file.id, textContent: "Файл Excel (.xlsx, до 15 МБ)" }), file),
+    el("div", {}, el("label", { htmlFor: date.id, textContent: "Дата прайса" }), date),
+    el("button", { className: "primary", textContent: "Сохранить" }), status, cancel);
+  const toggle = (on) => { form.hidden = !on; open.hidden = on; };
+  open.addEventListener("click", () => {
+    form.reset();
+    date.value = new Date().toLocaleDateString("sv-SE"); // сегодня, вид ГГГГ-ММ-ДД
+    status.textContent = "";
+    toggle(true);
+    file.focus();
   });
-});
+  cancel.addEventListener("click", () => { toggle(false); open.focus(); });
+  for (const field of [file, date]) field.addEventListener("change", () => { status.textContent = ""; });
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const picked = file.files[0], day = date.value;
+    status.className = "small error";
+    if (!picked || !day) { status.textContent = "Выберите файл и дату прайса."; return; }
+    const no = loginNo;
+    $("pl-done").textContent = "";
+    cancel.disabled = true;
+    submit(form, status, async () => {
+      status.className = "small";
+      status.textContent = "Читаем файл…";
+      try {
+        const body = await readPriceList(picked, spec);
+        if (no !== loginNo) return;
+        const r = await api("prices_upload", { supplier: spec.id, price_date: day, file_name: picked.name, ...body });
+        if (!r || no !== loginNo) return;
+        saved = { supplier: spec.id, text: r.existed ? "Такой прайс уже есть в списке." : "Прайс сохранён. Цены пока не менялись." };
+        await loadRegistry();
+      } catch (e) {
+        if (no !== loginNo) return;
+        status.className = "small error";
+        throw e;
+      } finally { cancel.disabled = false; }
+    });
+  });
+  return [open, form];
+}
 
 /* ---------- админка ---------- */
 const when = (iso) => iso ? "Заходил " + new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Ещё не заходил";
