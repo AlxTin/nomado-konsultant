@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4QI51crL1sn8BGdKU+DZxL0wzcx13q0PlggdWiw0fDc='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
-<title>Карточки NOMADO</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k1LOF6MSwCVVmOLKAhKR9oCmKdkWIX/GD8Ow8LzkonU='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Кабинет управления</title>
 <style>
 :root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--say:#14171a;--on-say:#f5f6f8;--say-head:#b9bfc6;--warn:#7a4a00;--warn-bg:#fff4df;--bad:#b3261e;--r:16px;--gap:12px;--pad:16px}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1113;--panel:#191c1f;--soft:#22262a;--text:#eceef1;--muted:#a3a9b0;--line:#2d3237;--field:#4a5057;--ink:#eceef1;--on-ink:#14171a;--say:#2b3036;--on-say:#f3f4f6;--say-head:#b4bac1;--warn:#ffcf80;--warn-bg:#33270f;--bad:#ff9d95}}
@@ -57,7 +57,8 @@ header .name{font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:a
 header #back{margin-right:auto;display:flex;align-items:center;gap:8px}
 #back::before{content:"";width:9px;height:9px;margin-left:3px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
 #logout{color:var(--muted);font-weight:500}
-nav{display:flex;gap:4px;background:var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+nav{display:grid;grid-template-columns:repeat(var(--cols-phone,3),minmax(0,1fr));gap:4px;background:var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+@media (min-width:600px){nav{grid-template-columns:repeat(var(--cols,3),minmax(0,1fr))}}
 nav button{flex:1;min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:600}
 nav button[aria-current=page],nav button[aria-current=page]:hover{background:var(--panel);color:var(--text)}
 
@@ -135,6 +136,12 @@ form.panel h2{margin:0}
 .people .who{margin-right:auto;min-width:0}
 .people button{flex:none;min-width:124px}
 .people .off b{color:var(--muted)}
+.people li{flex-wrap:wrap}
+.rights{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}
+.rights label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}
+.rights input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.rights .small{flex-basis:100%}
+#rights-log li{padding:8px 0;font-size:14px}
 #manual-box{padding-block:0}
 #manual-box[open]{padding-bottom:var(--pad)}
 #manual-title{font-size:17px}
@@ -198,7 +205,7 @@ h1{font-size:26px}
 .hero:has(.media){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
 .photo{height:380px}
 .pair{grid-template-columns:1fr 1fr;gap:32px}
-nav{max-width:420px}
+nav{max-width:calc(140px * var(--cols,3))}
 #search .bar{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:8px;align-items:center;background:var(--bg);padding:8px 0 12px}
 .find{position:relative;padding:0}
 .find svg{top:13px}
@@ -211,7 +218,7 @@ nav{max-width:420px}
 <main>
   <section id="login" class="login" hidden>
     <form id="email-form" class="stack" novalidate>
-      <h1>Карточки NOMADO</h1>
+      <h1>Кабинет управления</h1>
       <p class="muted">Введите свою почту, мы пришлём код для входа.</p>
       <div><label for="email">Почта</label><input id="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></div>
       <button class="primary">Получить код</button>
@@ -229,14 +236,11 @@ nav{max-width:420px}
   <div id="app" hidden>
     <header>
       <button class="link" id="back" hidden>Назад</button>
-      <span class="name" id="app-title">Карточки NOMADO</span>
+      <span class="name" id="app-title">Кабинет управления</span>
       <button class="link" id="logout">Выйти</button>
     </header>
-    <nav id="tabs" aria-label="Разделы" hidden>
-      <button id="to-search">Карточки</button>
-      <button id="to-prices" hidden>Цены</button>
-      <button id="to-admin" hidden>Доступ</button>
-    </nav>
+    <!-- кнопки разделов строятся из me.sections (supabase/konsultant/sections.mjs): у каждого — только свои -->
+    <nav id="tabs" aria-label="Разделы" hidden></nav>
     <p id="app-error" class="error" role="alert"></p>
 
     <section id="search">
@@ -302,8 +306,12 @@ nav{max-width:420px}
         <button class="primary">Добавить</button>
         <p id="add-status" class="small" role="status"></p>
       </form>
-      <p class="muted small">Люди из этого списка видят только карточки товаров для консультантов: описание, фото, нашу цену и акцию. Раздел «Цены», закупочные цены, прайсы и этот список им не видны. Менять они ничего не могут. Исключение — администратор и те, кому отдельно открыт раздел «Цены»: им доступно больше.</p>
+      <p class="muted small">Галочками отмечено, какие разделы человек видит. Новый человек получает только «Карточки»: описание, фото, нашу цену и акцию. «Цены» — закупочные цены и прайсы, «Тренажёр» — переписка с ботами, «Доступ» — этот список и право менять галочки. Изменение действует сразу.</p>
       <ul id="people" class="people"></ul>
+      <details class="panel" id="rights-box">
+        <summary>История прав</summary>
+        <ul id="rights-log" class="people"></ul>
+      </details>
     </section>
   </div>
 </main>
@@ -389,7 +397,7 @@ function signOut(message) {
   forgetCatalog();
   fromPrices = false;
   // ничего из прошлого входа не остаётся на странице
-  for (const id of ["results", "card", "people", "price-list"]) $(id).replaceChildren();
+  for (const id of ["results", "card", "people", "rights-log", "price-list"]) $(id).replaceChildren();
   for (const id of ["q", "code", "new-name", "new-email"]) $(id).value = "";
   $("search-status").textContent = "";
   $("price-status").textContent = "";
@@ -447,7 +455,7 @@ async function start() {
   if (!me) return;
   $("login").hidden = true;
   $("app").hidden = false;
-  $("to-admin").dataset.allowed = me.admin ? "1" : "";
+  drawTabs();
   route();
 }
 
@@ -455,16 +463,24 @@ async function start() {
 function route() {
   if (!me) return;
   const [view, id] = location.hash.slice(1).split("/");
-  const current = view === "card" && id ? "card" : view === "admin" && me.admin ? "admin" : view === "prices" && me.prices ? "prices" : "search";
+  const has = (key) => me.rights.includes(key);
+  // раздел на своей странице (тренажёр): переходим туда в этой же вкладке, вход сохраняется
+  const own = me.sections.find((s) => s.page && s.key === view);
+  if (own) { location.replace(own.page); return; }
+  const first = me.sections[0] ? (me.sections[0].key === "cards" ? "search" : me.sections[0].key) : "search";
+  const fallback = has("cards") ? "search" : first;
+  const current = view === "card" && id && has("cards") ? "card" : view === "admin" && has("admin") ? "admin" : view === "prices" && has("prices") ? "prices" : fallback;
+  if (current !== "search" && current !== "card" && !["admin", "prices"].includes(current)) {
+    const page = me.sections.find((s) => s.key === current)?.page;
+    if (page) { location.replace(page); return; }
+  }
   if (!$("search").hidden && current !== "search") searchScroll = window.scrollY;
   for (const name of ["search", "card", "admin", "prices"]) $(name).hidden = name !== current;
   if (current !== "card") { fromPrices = current === "prices"; pick = null; }
   $("back").hidden = current !== "card";
   $("app-title").hidden = current === "card";
-  $("to-admin").hidden = !me.admin;
-  $("to-prices").hidden = !me.prices;
-  $("tabs").hidden = current === "card" || !(me.admin || me.prices);
-  for (const name of ["search", "prices", "admin"]) $("to-" + name).setAttribute("aria-current", name === current ? "page" : "false");
+  $("tabs").hidden = current === "card" || me.sections.length < 2;
+  for (const b of $("tabs").children) b.setAttribute("aria-current", (b.dataset.key === "cards" ? "search" : b.dataset.key) === current ? "page" : "false");
   $("app-error").textContent = "";
   window.scrollTo(0, current === "search" ? searchScroll : 0);
   if (current === "search") loadCatalog();
@@ -474,9 +490,21 @@ function route() {
 }
 addEventListener("hashchange", route);
 $("back").addEventListener("click", () => { location.hash = fromPrices && !$("card").hidden ? "prices" : ""; });
-$("to-search").addEventListener("click", () => { location.hash = ""; });
-$("to-prices").addEventListener("click", () => { location.hash = "prices"; });
-$("to-admin").addEventListener("click", () => { location.hash = "admin"; });
+// Меню: только разделы, на которые у человека есть право, в порядке списка разделов.
+function drawTabs() {
+  const n = me.sections.length;
+  $("tabs").style.setProperty("--cols", String(Math.max(n, 1)));
+  $("tabs").style.setProperty("--cols-phone", String(Math.min(Math.max(n, 1), 3)));
+  $("tabs").replaceChildren(...me.sections.map((s) => {
+    const b = el("button", { type: "button", textContent: s.title });
+    b.dataset.key = s.key;
+    b.addEventListener("click", () => {
+      if (s.page) location.href = s.page;
+      else location.hash = s.key === "cards" ? "" : s.key;
+    });
+    return b;
+  }));
+}
 
 const showError = (e) => { $("app-error").textContent = e.message; };
 
@@ -1364,11 +1392,54 @@ async function loadPeople() {
   try {
     const r = await api("admin_list");
     if (!r) return;
-    $("people").replaceChildren(...(r.people.length ? r.people.map(personRow) : [el("li", { className: "muted", textContent: "Пока никого нет." })]));
+    $("people").replaceChildren(...(r.people.length ? r.people.map((p) => personRow(p, r.sections)) : [el("li", { className: "muted", textContent: "Пока никого нет." })]));
+    loadRightsLog(r.sections);
   } catch (e) { showError(e); }
 }
 
-function personRow(p) {
+async function loadRightsLog(sections) {
+  const r = await api("admin_rights_history");
+  if (!r) return;
+  const names = (list) => list.map((k) => sections.find((s) => s.key === k)?.title ?? k).join(", ") || "ничего";
+  $("rights-log").replaceChildren(...(r.items.length ? r.items.map((h) => el("li", {},
+    el("b", { textContent: h.email }),
+    el("span", { className: "eyebrow", textContent: `было: ${names(h.old_rights)} → стало: ${names(h.new_rights)}` }),
+    el("span", { className: "eyebrow", textContent: `${h.changed_by} · ${when(h.changed_at)}` }))) : [el("li", { className: "muted", textContent: "Пока ничего не меняли." })]));
+}
+
+// Галочки разделов. Что дано секретом (ADMIN_EMAIL, PRICES_EMAILS), отмечено и не снимается.
+function rightsRow(p, sections) {
+  const box = el("div", { className: "rights", role: "group" });
+  box.setAttribute("aria-label", "Разделы для " + p.name);
+  const status = el("span", { className: "small muted", role: "status" });
+  const inputs = sections.map((s) => {
+    const input = el("input", { type: "checkbox", checked: p.rights.includes(s.key), disabled: p.fixed.includes(s.key) || (p.me && s.key === "admin") });
+    input.dataset.key = s.key;
+    box.append(el("label", {}, input, s.title));
+    return input;
+  });
+  for (const input of inputs) input.addEventListener("change", async () => {
+    for (const i of inputs) i.dataset.was = i.disabled ? "1" : "", i.disabled = true;
+    status.textContent = "Сохраняю…";
+    try {
+      const r = await api("admin_rights", { email: p.email, rights: inputs.filter((i) => i.checked).map((i) => i.dataset.key) });
+      if (!r) return;
+      p.rights = r.rights;
+      status.textContent = "Сохранено";
+      loadRightsLog(sections).catch(() => {});
+    } catch (e) {
+      input.checked = !input.checked;
+      status.textContent = "";
+      showError(e);
+    }
+    for (const i of inputs) i.disabled = i.dataset.was === "1";
+  });
+  if (p.fixed.includes("prices") && !p.admin) status.textContent = "«Цены» даны старым списком PRICES_EMAILS";
+  box.append(status);
+  return box;
+}
+
+function personRow(p, sections) {
   const who = el("div", { className: "who" },
     el("b", { textContent: p.name }),
     el("span", { className: "eyebrow", textContent: p.email }),
@@ -1385,7 +1456,7 @@ function personRow(p) {
       } catch (e) { showError(e); button.disabled = false; }
     });
   }
-  return el("li", { className: p.active ? "" : "off" }, who, button);
+  return el("li", { className: p.active ? "" : "off" }, who, button, rightsRow(p, sections));
 }
 
 $("add-form").addEventListener("submit", (ev) => {
