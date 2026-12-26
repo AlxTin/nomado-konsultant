@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TkUCfDt5hcp5fD7OqCSk7oFtlpIsE31VvMYB5FeuQ5g='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hCY0V2xGQ4PuDYUMDGARtqrs/P6WBDogOCzcGfXja7M='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Кабинет управления · Тренажёр</title>
 <style>
 :root{--rose:#a3365a;--plum:#2a1b21;--on-plum:#fff;--ink:#1d2026;--mute:#5d5f66;--line:#e9ebef;--soft:#fdf3f5;--soft2:#f8e3e9;--bg:#f6f4f5;--panel:#fff;--ok:#15803d;--okbg:#effaf2;--bad:#b42318;--badbg:#fdeeee;--notebg:#fffbe8;--noteline:#f1e3a4;--tabs:#e3e5e8}
@@ -46,6 +46,8 @@ textarea{min-height:84px;resize:none}
 .btn2.rose{border-color:var(--rose);color:var(--rose)}
 .row2{display:flex;gap:8px;margin-top:10px}.row2>*{flex:1}
 .col2{display:flex;flex-direction:column;gap:8px}.col2 .btn2{width:100%;padding:11px 12px}
+#v-chat .top{gap:6px;padding:12px 10px}#v-chat .top .btn2{padding:8px}#chat-title{min-width:max-content;font-size:16px}
+fieldset{border:0;margin:0;padding:0}
 .rolebar{background:var(--soft);font-size:13px;color:var(--plum);padding:8px 14px;border-bottom:1px solid var(--soft2)}
 .chat{flex:1;overflow:auto;padding:12px;background:var(--bg)}
 .m{max-width:84%;padding:8px 11px;border-radius:14px;margin:6px 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -127,7 +129,7 @@ nav button[aria-current=page]{background:var(--panel);color:var(--ink)}
   <div class="top"><button class="btn2" data-go="start">←</button><b id="chat-title">Бот</b><button class="btn2" id="note-open">✎ Заметка</button><button class="btn2 rose" id="restart">↻ Заново</button></div>
   <div class="rolebar" id="rolebar"></div>
   <div class="chat" id="chat"></div>
-  <div style="padding:8px 12px 0;background:#fff;border-top:1px solid var(--line)"><button class="btn" id="finish-open" style="padding:9px;background:#fff;color:var(--plum);border:1px solid var(--plum)">Закончить и оценить</button></div>
+  <div style="padding:8px 12px 0;background:var(--panel);border-top:1px solid var(--line)"><button class="btn" id="finish-open" style="padding:9px;background:var(--panel);color:var(--plum);border:1px solid var(--plum)">Закончить и оценить</button></div>
   <div class="input"><textarea id="msg" placeholder="Пишите как клиент…"></textarea><button class="send" id="send" aria-label="Отправить">↑</button></div>
 </section>
 
@@ -136,12 +138,15 @@ nav button[aria-current=page]{background:var(--panel);color:var(--ink)}
   <div class="pad">
     <div class="hint" id="fin-info" style="margin:0"></div>
     <h2>Как бот справился в целом?</h2>
+    <fieldset id="fin-form">
     <div class="stars" id="stars"></div>
+    <div class="err" id="stars-err" role="alert"></div>
     <h2>Что главное поправить?</h2>
     <textarea id="fin-sum" placeholder="Своими словами, коротко"></textarea>
     <h2>Довёл до конца?</h2>
     <div class="chips" id="reached"></div>
     <div style="margin:14px 0 10px"><button class="btn" id="fin-go">Отправить</button></div>
+    </fieldset>
     <div class="col2"><button class="btn2" id="again-same">↻ Ещё раз с той же ролью</button><button class="btn2" data-go="start">Новая роль</button></div>
   </div>
 </section>
@@ -184,12 +189,12 @@ function saveSession(data) {
   if (session) sessionStorage.setItem(STORE, JSON.stringify(session));
   else sessionStorage.removeItem(STORE);
 }
-async function post(path, body, token) {
+async function post(path, body, token, keepalive) {
   try {
     if (!CONFIG.publishableKey) CONFIG.publishableKey = (await (await fetch(CONFIG.apiBase + "/functions/v1/konsultant")).json()).publishableKey;
     const headers = { "Content-Type": "application/json", apikey: CONFIG.publishableKey };
     if (token) headers.Authorization = "Bearer " + token;
-    const r = await fetch(CONFIG.apiBase + path, { method: "POST", headers, body: JSON.stringify(body) });
+    const r = await fetch(CONFIG.apiBase + path, { method: "POST", headers, body: JSON.stringify(body), keepalive });
     return { status: r.status, ok: r.ok, data: await r.json().catch(() => ({})) };
   } catch {
     throw new Error("Нет связи. Проверьте интернет и повторите.");
@@ -210,8 +215,9 @@ function toLogin() { saveSession(null); location.replace("./#trainer"); }
 async function api(action, params) {
   if (!session) { toLogin(); return null; }
   if (session.expires_at - Date.now() < 60000) await refreshSession();
-  let r = session && await post("/functions/v1/konsultant", { action, ...params }, session.access_token);
-  if (r && r.status === 401) r = (await refreshSession()) && await post("/functions/v1/konsultant", { action, ...params }, session.access_token);
+  const send = () => post("/functions/v1/konsultant", { action, ...params }, session.access_token, action === "trainer_rate");
+  let r = session && await send();
+  if (r && r.status === 401) r = (await refreshSession()) && await send();
   if (!r || r.status === 401) { toLogin(); return null; }
   if (r.status === 403) { location.replace("./"); return null; }
   if (!r.ok) throw new Error(r.data.error || "Что-то пошло не так. Повторите.");
@@ -224,21 +230,33 @@ const TAGS = ['шаблонно','переспросил','неправда','н
 const REACHED = ['да, до конца','нет, я закончила раньше','нет, бот застрял'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S = {mode: 'podbor', scen: null, scenarios: [], run: null, last: 0, msgs: [], timer: null, stars: 0, reached: '', noteKind: 'run', openFb: null};
+const S = {mode: 'podbor', scen: null, scenarios: [], run: null, last: 0, msgs: [], timer: null, stars: 0, reached: '', noteKind: 'run'};
 
+// Черновики в sessionStorage этой вкладки: переживают обновление страницы, «Выйти» стирает все.
+const KEEP = 'nomado.trainer.';
+const keep = (k, v) => v == null ? sessionStorage.removeItem(KEEP + k) : sessionStorage.setItem(KEEP + k, JSON.stringify(v));
+const kept = k => { try { return JSON.parse(sessionStorage.getItem(KEEP + k)); } catch { return null; } };
+const keptKeys = () => Object.keys(sessionStorage).filter(k => k.startsWith(KEEP)).map(k => k.slice(KEEP.length));
+const dropKept = () => keptKeys().forEach(k => keep(k, null));
 async function call(action, data = {}) {
   const j = await api('trainer_' + action, data);
   if (!j) throw new Error('Войдите снова');
   return j;
 }
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2200); }
+let nav = 0; // счётчик переходов: ответ, пришедший после ухода с экрана, отбрасываем
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const CLOSED = 'Этот разговор уже закончен';
 function show(v) {
+  nav++;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   $('kab').hidden = !me || v === 'chat';
+  flush();
   if (v !== 'chat') stopPoll();
+  if (v === 'start' || v === 'history') keep('open', null);
   if (v === 'start') loadScenarios();
   if (v === 'history') loadHistory();
-  if (v === 'chat' && S.run) startPoll();
+  if (v === 'chat' && S.run) { keep('open', S.run.id); const ch = $('chat'); ch.scrollTop = ch.scrollHeight; startPoll(); }
   window.scrollTo(0, 0);
 }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go); });
@@ -268,71 +286,242 @@ async function loadScenarios() {
   drawModes();
   try { S.scenarios = (await call('scenarios')).scenarios; drawScen(); } catch (e) { $('start-err').textContent = e.message; }
 }
-async function startRun(scn, repeatOf) {
-  const {run} = await call('start', {agent: S.mode, scenario_id: scn.id || null, title: scn.title, body: scn.body, repeat_of: repeatOf || null});
-  S.run = run; S.last = 0; S.msgs = []; S.openFb = null;
+const startLock = on => ['start-go', 'restart', 'again-same'].forEach(id => $(id).disabled = on);
+async function startRun(scn, repeatOf, at = nav) {
+  startLock(true);
+  try {
+    const {run} = await call('start', {agent: S.mode, scenario_id: scn.id || null, title: scn.title, body: scn.body, repeat_of: repeatOf || null});
+    if (at !== nav) return;
+    enterRun(run);
+    show('chat'); $('msg').focus();
+  } finally { startLock(false); }
+}
+function enterRun(run, messages = []) {
+  if (S.run?.id !== run.id) { $('msg').value = ''; $('msg').style.height = ''; }
+  S.run = run; S.mode = run.agent; S.msgs = [...messages]; S.last = Math.max(0, ...messages.map(m => m.id));
   $('chat-title').textContent = AGENTS[run.agent];
-  $('rolebar').textContent = scn.body ? 'Сценарий: ' + scn.body : 'Импровизация — пишите что хотите';
-  $('chat').innerHTML = '<div class="wait">Новая переписка: бот вас не знает. Начните первым.</div>';
-  show('chat'); $('msg').focus();
+  $('rolebar').textContent = run.scenario_body ? 'Сценарий: ' + run.scenario_body : 'Импровизация — пишите что хотите';
+  $('chat').innerHTML = '<div class="wait new">Новая переписка: бот вас не знает. Начните первым.</div><div id="wait"></div>';
+  drawChat();
 }
 $('start-go').onclick = async () => {
   $('start-err').textContent = '';
-  const own = $('own').value.trim();
+  const own = $('own').value.trim(), at = nav;
   let scn = {title: 'Импровизация', body: ''};
+  startLock(true);
   try {
     if (own) { scn = (await call('save_scenario', {body: own})).scenario; $('own').value = ''; }
     else if (S.scen) scn = S.scenarios.find(s => s.id === S.scen);
-    await startRun(scn);
+    if (at === nav) await startRun(scn, null, at);
   } catch (e) { $('start-err').textContent = e.message; }
+  startLock(false);
 };
 $('restart').onclick = () => { const r = S.run; startRun({id: r.scenario_id, title: r.scenario_title, body: r.scenario_body}).catch(e => toast(e.message)); };
 $('again-same').onclick = () => $('restart').click();
 
-// переписка
-function drawChat() {
-  const out = [];
-  for (const m of S.msgs) {
-    if (m.sender === 'client') out.push(`<div class="m me">${esc(m.text)}</div>`);
-    else if (m.sender === 'system') out.push(`<div class="sys">${esc(m.text)}</div>`);
-    else {
-      out.push(`<div class="m bot">${esc(m.text)}</div><div class="rate"><button class="${m.rating==='up'?'up':''}" data-up="${m.id}">👍</button><button class="${m.rating==='down'?'dn':''}" data-dn="${m.id}">👎</button>${m.rating==='down'?'что не так?':''}</div>`);
-      if (S.openFb === m.id) out.push(`<div class="fb"><div class="chips">${TAGS.map(t => `<button class="chip ${(m.tags||[]).includes(t)?'on':''}" data-tag="${esc(t)}" data-mid="${m.id}">${t}</button>`).join('')}</div><textarea id="better-${m.id}" placeholder="Как ответила бы я…">${esc(m.better||'')}</textarea><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn2 rose" data-savefb="${m.id}">Сохранить</button></div></div>`);
-    }
-  }
-  const lastC = S.msgs.filter(m => m.sender !== 'system').slice(-1)[0];
-  if (lastC && lastC.sender === 'client') out.push('<div class="wait">бот печатает…</div>');
-  const ch = $('chat'), atEnd = ch.scrollHeight - ch.scrollTop - ch.clientHeight < 80;
-  ch.innerHTML = out.join('') || '<div class="wait">Новая переписка: бот вас не знает. Начните первым.</div>';
-  if (atEnd) ch.scrollTop = ch.scrollHeight;
+// Оценки и замечания сохраняются сами. По одному ответу запросы идут по очереди, последнее состояние побеждает.
+// Здесь (и в черновике) только несохранённое; сохранилось — запись убираем и верим базе.
+const saves = new Map(); // id ответа → {run, base, state, sent, ver, busy, failed, check, timer}
+const known = new Map(); // id → что было в базе, когда видели её в последний раз
+const done = new Set(); // сохранённые при нас: подпись «Сохранено»
+const clash = new Map(); // id → мой текст, который не отправили: замечание изменили в другом окне
+const pick = m => ({rating: m.rating || null, tags: m.tags || [], better: m.better || ''});
+const same = (a, b) => JSON.stringify({...a, better: a.better.trim()}) === JSON.stringify({...b, better: b.better.trim()});
+const draft = (id, s) => keep('fb.' + id, {run: s.run, base: s.base, sent: s.sent, state: s.state});
+const nodes = id => document.querySelectorAll(`[data-msg="${id}"]`);
+const paint = id => nodes(id).forEach(x => x.paint());
+function rated(m, delay) {
+  let s = saves.get(m.id);
+  if (!s) saves.set(m.id, s = {run: m.run_id, base: known.get(m.id), sent: [], ver: 0});
+  clash.delete(m.id); done.delete(m.id);
+  s.state = pick(m); s.ver++; s.failed = false;
+  draft(m.id, s);
+  clearTimeout(s.timer); s.timer = null;
+  if (delay) s.timer = setTimeout(() => push(m.id), delay); else push(m.id);
+  paint(m.id);
 }
-async function poll() {
-  if (!S.run) return;
+let wrote = 0; // сколько записей оценок дошло до базы
+function saved(id) { saves.delete(id); done.add(id); keep('fb.' + id, null); }
+// Перед повтором и дозаписью: не перетереть то, что за это время записали из другого окна.
+async function compare(id, s) {
+  const {messages} = await call('run', {run_id: s.run});
+  if (saves.get(id) !== s) return false;
+  const row = messages.find(m => m.id === id), now = row && pick(row);
+  if (now && !same(now, s.state) && [s.base, ...s.sent].some(x => x && same(x, now))) { s.check = false; return true; }
+  if (!now || same(now, s.state)) saved(id);
+  else { saves.delete(id); clash.set(id, s.state.better.trim() || s.state.tags.join(', ')); nodes(id).forEach(x => x.load(now)); }
+  if (now) known.set(id, now);
+  paint(id);
+  return false;
+}
+async function push(id) {
+  const s = saves.get(id);
+  if (!s) return;
+  clearTimeout(s.timer); s.timer = null;
+  if (s.busy || !session) return;
+  s.busy = true;
   try {
-    const {messages} = await call('poll', {run_id: S.run.id, after: S.last});
-    if (messages.length) { for (const m of messages) { if (!S.msgs.some(x => x.id === m.id)) S.msgs.push(m); S.last = Math.max(S.last, m.id); } drawChat(); const ch = $('chat'); ch.scrollTop = ch.scrollHeight; }
+    if (s.check && !(await compare(id, s))) return;
+    const state = s.state, ver = s.sentVer = s.ver;
+    s.sent.push(state); draft(id, s);
+    await call('rate', {message_id: id, ...state});
+    wrote++;
+    if (saves.get(id) !== s) return;
+    s.busy = false; s.failed = false; known.set(id, state);
+    if (s.ver === ver) saved(id);
+    else { s.base = state; s.sent = []; draft(id, s); if (!s.timer) push(id); }
+  } catch {
+    if (saves.get(id) !== s) return;
+    s.busy = false; s.failed = true; s.check = true;
+    clearTimeout(s.timer); s.timer = setTimeout(() => push(id), 5000);
+  }
+  paint(id);
+}
+const flush = () => saves.forEach((s, id) => push(id));
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+// Страницу закрывают: свежее состояние отправляем сразу, не дожидаясь ответа на прежнюю запись.
+window.addEventListener('pagehide', () => saves.forEach((s, id) => {
+  if (!s.busy) return push(id);
+  if (s.check || s.sentVer === s.ver) return;
+  s.sentVer = s.ver; s.sent.push(s.state); draft(id, s);
+  call('rate', {message_id: id, ...s.state}).catch(() => {});
+}));
+// прогон из базы — после записей, которые ещё в пути, иначе можно прочитать старое
+async function fetchRun(id) {
+  for (let i = 0; i < 50 && [...saves.values()].some(s => s.busy && !s.check); i++) await sleep(100);
+  // пока читали, оценка успела записаться — прочитанное могло устареть, читаем ещё раз
+  for (let i = 0; ; i++) { const at = wrote, d = await call('run', {run_id: id}); if (at === wrote || i === 4) return d; }
+}
+
+// Ответ бота с оценкой и замечанием — один и тот же в переписке и в истории. solo: открыто только одно замечание.
+function botNode(m, solo) {
+  if (saves.has(m.id)) Object.assign(m, saves.get(m.id).state); else known.set(m.id, pick(m));
+  const box = document.createElement('div');
+  box.dataset.msg = m.id;
+  box.innerHTML = `<div class="m bot">${esc(m.text)}</div><div class="rate"><button data-up="${m.id}">👍</button><button data-dn="${m.id}">👎</button><span></span></div>`;
+  const [up, dn] = box.querySelectorAll('button'), hint = box.querySelector('span');
+  let fb = null;
+  box.paint = () => {
+    const s = saves.get(m.id), text = s ? (s.failed ? 'Не сохранилось — повторяю' : 'Сохраняю…') : done.has(m.id) ? 'Сохранено' : '';
+    const other = clash.has(m.id) ? 'Замечание изменили в другом окне' : '';
+    up.className = m.rating === 'up' ? 'up' : ''; dn.className = m.rating === 'down' ? 'dn' : '';
+    if (fb) {
+      fb.querySelector('.st').textContent = text;
+      fb.querySelector('.clash').textContent = other && other + (clash.get(m.id) ? `. Ваш текст: „${clash.get(m.id)}“` : '.');
+    }
+    hint.textContent = !fb && s?.failed ? text : !fb && other ? other : m.rating === 'down' ? 'что не так?' : '';
+  };
+  box.load = state => { Object.assign(m, state); box.fold(false); box.fold(true); };
+  box.fold = open => {
+    if (open === !!fb) return;
+    if (open) {
+      fb = document.createElement('div');
+      fb.className = 'fb';
+      fb.innerHTML = `<div class="chips">${TAGS.map(t => `<button class="chip ${(m.tags||[]).includes(t)?'on':''}" data-tag="${esc(t)}">${t}</button>`).join('')}</div><textarea maxlength="2000" placeholder="Как ответила бы я…">${esc(m.better||'')}</textarea><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"><span class="hint st" style="margin:0" aria-live="polite"></span><button class="btn2 rose" data-fold>Свернуть</button></div><div class="err clash" role="status"></div>`;
+      box.append(fb);
+      if (m.better) grow(fb.querySelector('textarea'));
+    } else { push(m.id); fb.remove(); fb = null; }
+    box.paint();
+  };
+  box.onclick = e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.up) { m.rating = m.rating === 'up' ? null : 'up'; box.fold(false); rated(m); }
+    if (t.dataset.dn) {
+      const changed = m.rating !== 'down', open = !fb;
+      m.rating = 'down';
+      if (solo && open) box.parentNode.querySelectorAll('[data-msg]').forEach(x => x.fold(false));
+      box.fold(open);
+      if (changed) rated(m);
+    }
+    if (t.dataset.tag) { const set = new Set(m.tags || []); set.has(t.dataset.tag) ? set.delete(t.dataset.tag) : set.add(t.dataset.tag); m.tags = [...set]; t.classList.toggle('on'); rated(m); }
+    if ('fold' in t.dataset) box.fold(false);
+  };
+  box.oninput = e => { m.better = e.target.value; rated(m, 1000); };
+  box.addEventListener('focusout', e => { if (e.target.tagName === 'TEXTAREA') push(m.id); });
+  box.paint();
+  return box;
+}
+function msgNode(m, solo) {
+  let el;
+  if (m.sender === 'bot') el = botNode(m, solo);
+  else { el = document.createElement('div'); el.className = m.sender === 'client' ? 'm me' : 'sys'; el.textContent = m.text; }
+  el.dataset.id = m.id;
+  return el;
+}
+
+// переписка: только добавляем новые сообщения, уже нарисованные (и открытое замечание) не трогаем
+const noting = () => !!document.activeElement?.closest('#chat .fb'); // пишет замечание — переписку не двигаем
+const atEnd = () => { const ch = $('chat'); return ch.scrollHeight - ch.scrollTop - ch.clientHeight < 80; };
+function drawChat() {
+  const ch = $('chat'), stick = atEnd() && !noting();
+  S.msgs.sort((a, b) => a.id - b.id);
+  if (S.msgs.length) ch.querySelector('.new')?.remove();
+  for (const m of S.msgs) {
+    if (ch.querySelector(`[data-id="${m.id}"]`)) continue;
+    const el = msgNode(m, true);
+    ch.insertBefore(el, [...ch.children].find(x => +x.dataset.id > m.id) || $('wait'));
+    if (clash.has(m.id)) el.fold(true);
+  }
+  drawWait();
+  if (stick) toEnd(); // отлистала вверх — не дёргаем
+}
+const SILENT = 120000; // столько ждём ответ, потом предлагаем отправить ещё раз
+// Для отправленного с этой страницы отсчёт по своим часам: они могут расходиться с сервером.
+const sentAt = new Map(), sending = new Set();
+function drawWait() {
+  const w = $('wait'), last = S.msgs.at(-1);
+  if (!w) return;
+  const mode = last?.sender !== 'client' ? '' : Date.now() - (sentAt.get(last.id) ?? Date.parse(last.created_at)) < SILENT ? 'typing' : 'silent';
+  if (w.dataset.mode === mode) return;
+  w.dataset.mode = mode; w.className = mode ? 'wait' : '';
+  w.innerHTML = mode === 'typing' ? 'Бот печатает… обычно это около 40 секунд'
+    : mode === 'silent' ? 'Бот не ответил за 2 минуты<br><button class="btn2 rose" id="resend">Отправить ещё раз</button>' : '';
+}
+function addMsgs(list) {
+  for (const m of list) {
+    if (S.msgs.some(x => x.id === m.id)) continue;
+    for (const o of sending) if (m.sender === 'client' && m.run_id === o.run && m.text === o.text) sentAt.set(m.id, o.at);
+    S.msgs.push(m);
+  }
+  drawChat();
+}
+const toEnd = () => { $('chat').scrollTop = $('chat').scrollHeight; };
+// S.last двигает только опрос: иначе ответ, записанный раньше нашего сообщения, пропал бы
+async function poll() {
+  const run = S.run;
+  if (!run) return;
+  try {
+    const {messages} = await call('poll', {run_id: run.id, after: S.last});
+    if (S.run !== run || !messages.length) return;
+    S.last = Math.max(S.last, ...messages.map(m => m.id));
+    addMsgs(messages);
   } catch (e) {}
 }
-function startPoll() { stopPoll(); poll(); S.timer = setInterval(poll, 2000); }
+function startPoll() { stopPoll(); poll(); S.timer = setInterval(() => { drawWait(); poll(); }, 2000); }
 function stopPoll() { clearInterval(S.timer); S.timer = null; }
+async function sendText(text) {
+  const run = S.run, out = {run: run.id, text, at: Date.now()};
+  sending.add(out);
+  try {
+    const {message} = await call('send', {run_id: run.id, text});
+    sentAt.set(message.id, out.at);
+    if (S.run !== run) return;
+    addMsgs([message]); toEnd(); poll();
+  } finally { sending.delete(out); }
+}
 $('send').onclick = async () => {
-  const text = $('msg').value.trim(); if (!text || !S.run) return;
+  const text = $('msg').value.trim(), run = S.run; if (!text || !run) return;
   $('msg').value = ''; $('msg').style.height = ''; $('send').disabled = true;
-  try { const r = await call('send', {run_id: S.run.id, text}); if (!S.msgs.some(x => x.id === r.message.id)) S.msgs.push(r.message); S.last = Math.max(S.last, r.message.id); drawChat(); poll(); }
-  catch (e) { toast(e.message); $('msg').value = text; }
+  try { await sendText(text); }
+  catch (e) { toast(e.message); if (S.run.id === run.id) { const next = $('msg').value; $('msg').value = next ? text + '\n' + next : text; grow($('msg')); } }
   $('send').disabled = false; $('msg').focus();
 };
 $('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('send').click(); } });
-async function saveRate(m) {
-  try { await call('rate', {message_id: m.id, rating: m.rating, tags: m.tags, better: m.better}); } catch (e) { toast(e.message); }
-}
 $('chat').addEventListener('click', async e => {
-  const t = e.target.closest('button'); if (!t) return;
-  const find = id => S.msgs.find(m => m.id === Number(id));
-  if (t.dataset.up) { const m = find(t.dataset.up); m.rating = m.rating === 'up' ? null : 'up'; S.openFb = null; drawChat(); saveRate(m); }
-  if (t.dataset.dn) { const m = find(t.dataset.dn); m.rating = 'down'; S.openFb = S.openFb === m.id ? null : m.id; drawChat(); saveRate(m); }
-  if (t.dataset.tag) { const m = find(t.dataset.mid); const set = new Set(m.tags || []); set.has(t.dataset.tag) ? set.delete(t.dataset.tag) : set.add(t.dataset.tag); m.tags = [...set]; m.better = $('better-' + m.id).value; drawChat(); }
-  if (t.dataset.savefb) { const m = find(t.dataset.savefb); m.better = $('better-' + m.id).value.trim(); await saveRate(m); S.openFb = null; drawChat(); toast('Сохранено'); }
+  const b = e.target.closest('#resend'); if (!b) return;
+  b.disabled = true;
+  try { await sendText(S.msgs.findLast(m => m.sender === 'client').text); }
+  catch (er) { toast(er.message); b.disabled = false; }
 });
 
 // заметка
@@ -348,16 +537,37 @@ $('note-save').onclick = async () => {
 
 // итог
 function drawStars() { $('stars').innerHTML = [1,2,3,4,5].map(i => `<button class="${i<=S.stars?'on':''}" data-star="${i}" aria-label="${i}">★</button>`).join(''); }
-$('stars').onclick = e => { const b = e.target.closest('[data-star]'); if (b) { S.stars = +b.dataset.star; drawStars(); } };
+// набранное в итоге хранится по прогону, пока не отправлено
+const keepFin = () => keep('fin.' + S.run.id, {stars: S.stars, sum: $('fin-sum').value, reached: S.reached});
+$('stars').onclick = e => { const b = e.target.closest('[data-star]'); if (b) { S.stars = +b.dataset.star; $('stars-err').textContent = ''; drawStars(); keepFin(); } };
 function drawReached() { $('reached').innerHTML = REACHED.map(r => `<button class="chip g ${S.reached===r?'on':''}" data-r="${r}">${r}</button>`).join(''); }
-$('reached').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { S.reached = b.dataset.r; drawReached(); } };
-$('finish-open').onclick = () => {
-  const bots = S.msgs.filter(m => m.sender === 'bot');
+$('reached').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { S.reached = b.dataset.r; drawReached(); keepFin(); } };
+$('fin-sum').oninput = keepFin;
+function openFinish() {
+  const bots = S.msgs.filter(m => m.sender === 'bot'), draft = kept('fin.' + S.run.id) || {};
   $('fin-info').textContent = `${AGENTS[S.run.agent]} · ${S.run.scenario_title || 'импровизация'} · сообщений ${S.msgs.filter(m=>m.sender!=='system').length} · 👎 ${bots.filter(m=>m.rating==='down').length}`;
-  S.stars = 0; S.reached = ''; $('fin-sum').value = ''; drawStars(); drawReached(); show('finish');
-};
+  $('fin-form').disabled = finishing.has(S.run.id);
+  S.stars = draft.stars || 0; S.reached = draft.reached || ''; $('fin-sum').value = draft.sum || ''; $('fin-sum').style.height = '';
+  $('stars-err').textContent = ''; drawStars(); drawReached(); keep('open', S.run.id); show('finish');
+  if (draft.sum) grow($('fin-sum'));
+}
+$('finish-open').onclick = openFinish;
+const finishing = new Set(); // прогоны, чей итог сейчас уходит
 $('fin-go').onclick = async () => {
-  try { await call('finish', {run_id: S.run.id, stars: S.stars, summary: $('fin-sum').value, reached: S.reached}); toast('Спасибо! Отправлено'); show('history'); } catch (e) { toast(e.message); }
+  if (!S.stars) { $('stars-err').textContent = 'Поставьте звёзды — без них итог не отправить'; return; }
+  const run = S.run, at = nav, form = {run_id: run.id, stars: S.stars, summary: $('fin-sum').value, reached: S.reached};
+  finishing.add(run.id); $('fin-form').disabled = true;
+  try {
+    // итог могли уже поставить в другом окне — не затираем
+    if ((await call('run', {run_id: run.id})).run.status !== 'open') { toast(CLOSED); if (at === nav) openRun(run.id); }
+    else {
+      await call('finish', form);
+      keep('fin.' + run.id, null); toast('Спасибо! Отправлено');
+      if (at === nav) show('history');
+    }
+  } catch (e) { toast(e.message); }
+  finishing.delete(run.id);
+  if (S.run.id === run.id) $('fin-form').disabled = false;
 };
 
 // история
@@ -377,28 +587,46 @@ $('hist').onclick = e => { const r = e.target.closest('[data-run]'); if (r) open
 const PSTAT = {new: 'ждёт вашего выбора', chosen: 'выбрано — вношу правку', rejected: 'отклонено', done: 'внесено', refused: 'не внесено — нарушает правила'};
 async function openRun(id) {
   show('run'); $('run-body').innerHTML = '<div class="hint">Загружаю…</div>';
+  const at = nav;
   try {
-    const {run, messages, notes, proposals} = await call('run', {run_id: id});
+    const {run, messages, notes, proposals} = await fetchRun(id);
+    if (at !== nav) return;
     $('run-title').textContent = AGENTS[run.agent] + ' · ' + (run.scenario_title || 'импровизация');
     const parts = [];
     if (run.scenario_body) parts.push(`<div class="rolebar" style="border-radius:10px;margin-bottom:8px">Сценарий: ${esc(run.scenario_body)}</div>`);
     if (run.status === 'fixed') parts.push(`<div class="prop"><b>Исправлено${run.fixed_at?' '+when(run.fixed_at):''}</b><div>${esc(run.fixed_note || '')}</div></div>`);
+    if (run.status === 'open') parts.push('<div class="prop"><b>Разговор не закончен</b><div class="col2" style="margin-top:8px"><button class="btn2 rose" data-resume>Продолжить переписку</button><button class="btn2" data-finish>Закончить и оценить</button></div></div>');
     for (const p of proposals || []) {
       const opts = (p.options || []).map((o, i) => `<div class="opt"><b>Вариант ${i+1}.</b> ${esc(o.title || '')}<div class="s">${esc(o.change || '')}</div>${p.status==='new'?`<div style="margin-top:6px"><button class="btn2 rose" data-pick="${p.id}" data-i="${i}">Берём вариант ${i+1}</button></div>`:(p.chosen===i?'<div class="s"><b>выбран</b></div>':'')}</div>`).join('');
       parts.push(`<div class="prop"><b>Предложение правки</b> <span class="badge">${PSTAT[p.status]}</span><div style="margin-top:4px">${esc(p.problem)}</div>${opts}${p.status==='new'?`<textarea id="pc-${p.id}" placeholder="Комментарий (необязательно)" style="min-height:50px;margin-top:6px"></textarea><div class="row2"><button class="btn2" data-pick="${p.id}" data-i="reject">Не надо</button></div>`:''}${p.result?`<div class="hint">${esc(p.result)}</div>`:''}</div>`);
     }
     if (run.stars || run.summary || run.reached) parts.push(`<div class="note"><b>Итог:</b> ${run.stars?'★'.repeat(run.stars)+' · ':''}${esc(run.reached||'')}${run.summary?'<br>'+esc(run.summary):''}</div>`);
     for (const n of notes || []) parts.push(`<div class="note">✎ ${n.kind==='idea'?'Идея: ':''}${esc(n.text)}</div>`);
-    parts.push('<div class="chat" style="border-radius:12px;margin-top:8px">' + (messages || []).map(m => m.sender==='client'?`<div class="m me">${esc(m.text)}</div>`:m.sender==='system'?`<div class="sys">${esc(m.text)}</div>`:`<div class="m bot">${esc(m.text)}</div>${m.rating?`<div class="rate">${m.rating==='up'?'👍':'👎 '+esc((m.tags||[]).join(', '))}</div>`:''}${m.better?`<div class="fb" style="font-size:14px">Как ответила бы я: ${esc(m.better)}</div>`:''}`).join('') + '</div>');
+    parts.push('<div class="chat" id="run-chat" style="border-radius:12px;margin-top:8px"></div>');
     parts.push(`<div style="margin-top:12px"><button class="btn" data-repeat="${run.id}">↻ Повторить с той же ролью</button></div>`);
     $('run-body').innerHTML = parts.join('');
+    for (const m of messages || []) {
+      const el = msgNode(m, false);
+      $('run-chat').append(el);
+      if (m.sender === 'bot' && (m.rating === 'down' || m.tags?.length || m.better || clash.has(m.id))) el.fold(true);
+    }
     $('run-body').onclick = async e => {
       const pk = e.target.closest('[data-pick]');
-      if (pk) { try { await call('decide', {id: +pk.dataset.pick, choice: pk.dataset.i, comment: ($('pc-' + pk.dataset.pick) || {}).value}); toast(pk.dataset.i==='reject'?'Отклонено':'Выбрано — я внесу правку'); openRun(id); } catch (er) { toast(er.message); } }
+      if (pk) { try { await call('decide', {id: +pk.dataset.pick, choice: pk.dataset.i, comment: ($('pc-' + pk.dataset.pick) || {}).value}); toast(pk.dataset.i==='reject'?'Отклонено':'Выбрано — я внесу правку'); if (at === nav) openRun(id); } catch (er) { toast(er.message); } }
+      const go = e.target.closest('[data-resume],[data-finish]');
+      if (go) {
+        go.disabled = true;
+        try {
+          const d = await fetchRun(id);
+          if (at !== nav) return;
+          if (d.run.status !== 'open') { toast(CLOSED); openRun(id); return; }
+          enterRun(d.run, d.messages); if ('finish' in go.dataset) openFinish(); else show('chat');
+        } catch (er) { toast(er.message); go.disabled = false; }
+      }
       const rp = e.target.closest('[data-repeat]');
-      if (rp) { S.mode = run.agent; startRun({id: run.scenario_id, title: run.scenario_title, body: run.scenario_body}, run.id).catch(er => toast(er.message)); }
+      if (rp) { S.mode = run.agent; rp.disabled = true; startRun({id: run.scenario_id, title: run.scenario_title, body: run.scenario_body}, run.id).catch(er => { toast(er.message); rp.disabled = false; }); }
     };
-  } catch (e) { $('run-body').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  } catch (e) { if (at === nav) $('run-body').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 
 // поля растут с текстом
@@ -419,7 +647,13 @@ function drawTabs() {
   }));
   $('tabs').hidden = n < 2;
 }
-$('logout').addEventListener('click', () => {
+$('logout').addEventListener('click', async () => {
+  $('logout').disabled = true;
+  flush();
+  // ждём, пока замечания допишутся (не дольше 5 с)
+  for (let i = 0; i < 50 && [...saves.values()].some(s => s.busy || !s.failed); i++) await sleep(100);
+  if ((saves.size || clash.size) && !confirm('Замечание не сохранилось. Выйти и потерять его?')) { $('logout').disabled = false; return; }
+  saves.forEach(s => clearTimeout(s.timer)); saves.clear(); dropKept();
   if (session) post('/auth/v1/logout?scope=local', {}, session.access_token).catch(() => {});
   saveSession(null); location.replace('./');
 });
@@ -429,7 +663,18 @@ $('logout').addEventListener('click', () => {
   me = await api('me');
   if (!me) return;
   if (!me.rights.includes('trainer')) { location.replace('./'); return; }
+  // черновики другого человека из этой же вкладки (он вышел на другой странице кабинета) стираем
+  if (kept('owner') !== me.email) { dropKept(); keep('owner', me.email); }
+  for (const k of keptKeys()) if (k.startsWith('fb.')) { const id = +k.slice(3); saves.set(id, {...kept(k), ver: 1, check: true}); push(id); }
   drawTabs();
+  const open = kept('open');
+  if (open) try {
+    const d = await fetchRun(open);
+    if (d.run.status === 'open') { enterRun(d.run, d.messages); show('chat'); return; }
+  } catch (e) {
+    // не загрузилось — запись оставляем: следующее обновление вернёт переписку
+    if (e.message !== 'Прогон не найден') { show('start'); keep('open', open); return; }
+  }
   show('start');
 })().catch(e => { document.body.textContent = e.message; });
 }
