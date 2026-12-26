@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WtDzUJHAg22pWKOqxMztsQi7h1WrKGTHMRh4dPuky2M='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Кабинет управления · Подбор: розница</title>
+<style>
+:root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--ok:#15803d;--bad:#b42318;--warn:#8a5a00;--tabs:#e3e5e8;--pick:#eef3ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;accent-color:var(--ink)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}
+main{max-width:1100px;margin:0 auto;padding:0 14px 48px}
+header{display:flex;align-items:center;gap:16px;min-height:56px}
+header b{margin-right:auto;font-size:17px}
+.link{border:0;background:none;color:var(--muted);font:inherit;font-weight:500;padding:8px 0;cursor:pointer}
+nav{display:grid;grid-template-columns:repeat(var(--cols-phone,3),minmax(0,1fr));gap:4px;background:var(--tabs);border-radius:14px;padding:4px;margin-bottom:12px}
+@media (min-width:600px){nav{grid-template-columns:repeat(var(--cols,3),minmax(0,1fr))}}
+nav button{min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+nav button[aria-current=page]{background:var(--panel);color:var(--text)}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.sub button{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:7px 14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.sub button[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:0 0 8px}
+.muted{color:var(--muted)}.small{font-size:14px}.error{color:var(--bad)}.ok{color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:15px}
+input[type=text],input[type=number],input[type=search],select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--field);border-radius:10px;padding:8px 10px;min-height:40px}
+textarea{width:100%;min-height:80px;resize:vertical}
+.grow{flex:1 1 200px}
+.btn{border:0;border-radius:10px;background:var(--ink);color:var(--on-ink);font:inherit;font-weight:600;padding:9px 16px;min-height:40px;cursor:pointer}
+.btn.light{background:var(--soft);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+p{margin:6px 0}ul,ol{margin:6px 0;padding-left:21px}
+li+li{margin-top:5px}
+h2:not(:first-child){margin-top:18px}
+#app-error:empty,#version:empty{display:none}
+#version{margin:14px 2px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:end}
+.full{grid-column:1/-1}
+fieldset{padding:0;border:none;margin:0}
+legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--muted)}
+.choices{display:flex;gap:7px;flex-wrap:wrap}
+.choices button,.choices label{display:flex;align-items:center;flex-direction:row;gap:6px;font:inherit;font-size:14px;min-height:36px;cursor:pointer;color:var(--text);background:var(--panel);border:1px solid var(--field);border-radius:10px;padding:6px 10px}
+.choices button[aria-pressed=true]{color:var(--on-ink);background:var(--ink);border-color:var(--ink)}
+.choices button:disabled{color:var(--muted);cursor:default;background:var(--soft)}
+input[type=checkbox]{margin:0;width:16px;height:16px}
+details{border-top:1px solid var(--line)}
+summary{font-weight:600;cursor:pointer;padding:10px 0}
+details.panel>summary{padding:0}
+details.panel[open]>summary{margin-bottom:10px}
+#form .row{align-items:center;margin-top:10px}
+#form .grid{margin-bottom:10px}
+#result{scroll-margin-top:12px}
+.product,.setting,.points{border-top:1px solid var(--line);padding:12px 0}
+.product details{border:none;font-size:14px}
+.product summary{padding:4px 0;color:var(--muted)}
+.product li{padding:4px 0}
+.pair{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.amount{white-space:nowrap;font-variant-numeric:tabular-nums}
+.total{font-size:18px;padding:12px;background:var(--soft);border-radius:9px}
+.warning{color:var(--warn);font-weight:600}
+.points{font-size:14px}
+#removed{margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);color:var(--muted)}
+td:first-child{width:24%}td:nth-child(2){width:20%;font-variant-numeric:tabular-nums}
+.example summary{display:grid;grid-template-columns:1fr 1.25fr 1.25fr .75fr;gap:14px;font-weight:400;font-size:15px;list-style:none;padding:14px 0}
+.example summary::-webkit-details-marker{display:none}
+.example summary>span:first-child:before{content:"▸ ";color:var(--muted)}
+.example[open] summary>span:first-child:before{content:"▾ "}
+.example summary small{display:block;color:var(--muted);font-size:13px;margin-bottom:3px}
+.example[open]{padding-bottom:12px}
+.example[open] summary,.example summary:hover{background:var(--soft)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}
+#mode-info{margin:12px 0}
+@media(max-width:760px){
+  .grid{grid-template-columns:1fr 1fr}
+  .example summary,.compare{grid-template-columns:1fr;gap:10px}
+  .example summary small{display:inline;margin-right:6px}
+  .sub button{flex:1 1 auto;padding:8px 10px;font-size:14px}
+  table,tbody,tr,td{display:block}
+  thead{display:none}
+  tr{padding:8px 0;border-bottom:1px solid var(--line)}
+  td,td:first-child,td:nth-child(2){border:0;width:auto;padding:2px 0}
+  td:first-child{font-weight:600}
+  td:nth-child(2){color:var(--ok)}
+  nav button{padding:5px 3px;font-size:14px}
+}
+@media(max-width:520px){
+  .grid{grid-template-columns:1fr}
+  .pair{flex-wrap:wrap;gap:4px}
+  #submit{width:100%}
+  .panel{padding:12px}
+  .sub button:first-child{flex-basis:100%}
+}
+
+#clients button{touch-action:manipulation}
+#clients .btn,#clients .choices button,#clients .link{min-height:44px}
+#clients .product .row{margin-top:10px;gap:6px}
+#clients .product .btn{font-size:14px;padding:8px 11px}
+#clients .product [role=status]:empty{display:none}
+#clients .product .item{margin-top:5px}
+#clients .preview{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:14px}
+#clients .delivery:empty{display:none}
+#clients .delivery{margin:12px 0}
+#clients .delivery+.btn{display:block;margin-top:6px}
+#clients .review{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+#clients .variant-header{flex-wrap:wrap}
+#clients .spares{margin-top:8px;background:var(--soft);border-radius:10px;padding:0 12px}
+.client-row{display:grid;width:100%;text-align:left;font:inherit;color:var(--text);background:none;cursor:pointer;
+  border:0;border-top:1px solid var(--line);padding:12px 4px;gap:4px;overflow-wrap:anywhere}
+.client-row:disabled{background:var(--pick);cursor:default}
+.client-row:active{background:var(--soft)}
+@media(hover:hover) and (pointer:fine){.client-row:enabled:hover{background:var(--soft)}}
+@media(max-width:850px){#clients .review{grid-template-columns:1fr;gap:0}}
+@media(max-width:520px){
+  #sub{display:grid;grid-template-columns:1fr 1fr}
+  #sub button{min-height:44px;padding:6px}
+  #clients .pair{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<main>
+<div id="kab" hidden>
+  <header><b>Кабинет управления</b><button class="link" id="logout">Выйти</button></header>
+  <nav id="tabs" aria-label="Разделы" hidden></nav>
+  <p class="muted small" id="version"></p>
+  <div class="sub" id="sub">
+    <button data-go="try" aria-current="page">Попробовать анкету</button>
+    <button data-go="settings">Настройки</button>
+    <button data-go="examples">Примеры Карины</button>
+    <button data-go="clients-tab">Подборки клиентов</button>
+  </div>
+</div>
+<p id="app-error" class="error" role="alert"></p>
+<section id="try" hidden>
+  <form class="panel" id="form" autocomplete="off">
+    <div class="grid">
+      <label>Тип кожи<input name="tip_kozhi" type="text" list="skin" maxlength="200"></label>
+      <datalist id="skin"><option>сухая</option><option>жирная</option><option>комбинированная</option><option>нормальная</option><option>чувствительная</option></datalist>
+      <label>Возраст<input name="vozrast" type="number" min="0" max="120" step="any"></label>
+      <label>Страна или город<input name="strana" type="text" maxlength="200"></label>
+      <fieldset class="full"><legend>Задачи · до трёх, сначала главная</legend><div class="choices" id="tasks">Загружаем задачи…</div></fieldset>
+      <label>Климат и сезон<input name="klimat_sezon" type="text" maxlength="200"></label>
+      <label>Бюджет в валюте страны<input name="byudzhet" type="number" min="0" max="100000000" step="any"></label>
+      <label>Сколько средств<input name="max_sredstv" type="number" min="1" max="15" placeholder="От 1 до 15"></label>
+      <label>Объём ухода<select name="sostav"><option value="">авто</option><option value="minimum">минимум</option><option value="balans">баланс</option><option value="polnyj">полный</option></select></label>
+      <label>Как часто кожа реагирует<select name="reakciya"><option value="">—</option><option>редко</option><option>иногда</option><option>часто</option><option>на запахи</option></select></label>
+      <fieldset class="full"><legend>На что была реакция</legend><div class="choices" id="reactions"></div></fieldset>
+      <label class="full">Что уже есть · по строке на средство, до 30 строк<textarea name="uzhe_est" rows="3"></textarea></label>
+    </div>
+    <details><summary>Ещё поля</summary>
+      <div class="grid" id="extra">
+        <label>Опыт с кислотами<select name="opyt_kislot"><option value="">—</option><option>нет</option><option>мягкие</option><option>регулярно</option></select></label>
+        <label>Опыт с ретиноидами<select name="opyt_retinoidov"></select></label>
+        <label>Не хочет ретиноиды<select name="bez_retinoidov"></select></label>
+        <label>Минут в день на уход<input name="vremya" type="number" min="0" step="any"></label>
+        <label>На солнце<select name="solnce"><option value="">—</option><option>обгорает</option><option>краснеет</option><option>загорает</option></select></label>
+        <label>Отопление<select name="otoplenie"><option value="">—</option><option>большую часть дня</option><option>иногда</option><option>нет</option></select></label>
+        <label>Любимый бренд<input type="text" name="brend" maxlength="200"></label>
+        <label>Уход за веками<select name="zona"></select></label>
+        <label>Бреется каждый день<select name="brite_ezhednevno"></select></label>
+        <label>Подарок<select name="podarok"></select></label>
+        <label>Ничем не пользуется<select name="nichem_ne_polzuetsya"></select></label>
+        <label>Наблюдается у врача<select name="vrach"></select></label>
+        <label>Сильные болезненные высыпания<select name="boleznennye_vysypaniya"></select></label>
+      </div>
+    </details>
+    <div class="row"><button type="submit" class="btn" id="submit" disabled>Подобрать</button><span id="status" class="error" role="status"></span></div>
+  </form>
+  <div id="result" tabindex="-1"></div>
+</section>
+<section id="settings" hidden>Загружаем настройки…</section>
+<section id="examples" hidden>
+  <div class="panel">
+    <div class="row">
+      <label>Режим<select id="mode"><option>с ценами NOMADO</option><option>без цен</option></select></label>
+      <label class="check"><input type="checkbox" id="differences"> только расхождения</label>
+    </div>
+    <div id="mode-info" class="small muted"></div>
+    <div id="cases">Загружаем примеры…</div>
+  </div>
+</section>
+<section id="clients-tab" hidden>
+  <p id="client-status" role="status"></p>
+  <div id="clients"></div>
+</section>
+</main>
+<!--CONFIG-->
+<script>
+"use strict";
+const CONFIG = Object.assign(
+  { apiBase: "https://lgriwcozgjsurngmxevv.supabase.co", publishableKey: "" },
+  window.KONSULTANT_CONFIG,
+);
+const STORE = "nomado.konsultant.session";
+let session = null, me = null, refreshing = null;
+try { session = JSON.parse(sessionStorage.getItem(STORE)); } catch { session = null; }
+function saveSession(data) {
+  session = data && { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: Date.now() + (data.expires_in || 3600) * 1000 };
+  if (session) sessionStorage.setItem(STORE, JSON.stringify(session));
+  else sessionStorage.removeItem(STORE);
+}
+async function post(path, body, token) {
+  try {
+    if (!CONFIG.publishableKey) CONFIG.publishableKey = (await (await fetch(CONFIG.apiBase + "/functions/v1/konsultant")).json()).publishableKey;
+    const headers = { "Content-Type": "application/json", apikey: CONFIG.publishableKey };
+    if (token) headers.Authorization = "Bearer " + token;
+    const r = await fetch(CONFIG.apiBase + path, { method: "POST", headers, body: JSON.stringify(body) });
+    return { status: r.status, ok: r.ok, data: await r.json().catch(() => ({})) };
+  } catch {
+    throw new Error("Нет связи. Проверьте интернет и повторите.");
+  }
+}
+function refreshSession() {
+  refreshing ??= (async () => {
+    if (!session) return false;
+    const r = await post("/auth/v1/token?grant_type=refresh_token", { refresh_token: session.refresh_token });
+    if (r.ok) saveSession(r.data);
+    else if (r.status < 500 && r.status !== 429) saveSession(null);
+    return r.ok;
+  })().finally(() => { refreshing = null; });
+  return refreshing;
+}
+// Главная страница после входа возвращает в раздел без фрагмента ссылки из задачи.
+const returnKey = "nomado.podbor.sdelka";
+const lead = Number(/^#sdelka=(\d+)$/.exec(location.hash)?.[1] ?? sessionStorage.getItem(returnKey));
+const linkedLead = Number.isSafeInteger(lead) && lead > 0 ? lead : null;
+sessionStorage.removeItem(returnKey);
+function toLogin() {
+  if (linkedLead) sessionStorage.setItem(returnKey, String(linkedLead));
+  saveSession(null);
+  location.replace("./#podbor");
+}
+async function api(action, params) {
+  if (!session) { toLogin(); return null; }
+  if (session.expires_at - Date.now() < 60000) await refreshSession();
+  let r = session && await post("/functions/v1/konsultant", { action, ...params }, session.access_token);
+  if (r && r.status === 401) r = (await refreshSession()) && await post("/functions/v1/konsultant", { action, ...params }, session.access_token);
+  if (!r || r.status === 401) { toLogin(); return null; }
+  if (r.status === 403) { location.replace("./"); return null; }
+  if (r.status === 400 && action === "podbor_poprobovat") throw new Error("Проверьте поля анкеты");
+  if (!r.ok) throw new Error(r.data.error || "Что-то пошло не так. Повторите.");
+  return r.data;
+}
+
+{
+const $ = (id) => document.getElementById(id);
+function el(tag, props, ...children) {
+  const node = Object.assign(document.createElement(tag), props || {});
+  for (const c of children) if (c !== null && c !== undefined && c !== false) node.append(c);
+  return node;
+}
+const txt = (tag, textContent, className = "") => el(tag, { textContent, className });
+const box = (className, ...nodes) => el("div", { className }, ...nodes);
+const fold = (label, ...nodes) => el("details", {}, txt("summary", label), ...nodes);
+const list = (items) => el("ul", {}, ...items.map(item => txt("li", item)));
+const number = (n) => n.toLocaleString("ru-RU", { maximumFractionDigits: 10 });
+const symbols = { KZT:"₸", RUB:"₽", UZS:"сум", USD:"$" };
+const money = (amount, currency) => amount == null ? "—" : [number(amount), symbols[currency] || currency].filter(Boolean).join(" ");
+const sizes = { minimum: "минимум", balans: "баланс", polnyj: "полный" };
+
+// Порядок нажатий важен: первая задача — главная.
+const tasks = new Set();
+function drawTasks(names) {
+  const buttons = names.map(name => {
+    const button = el("button", { type: "button" });
+    button.addEventListener("click", () => {
+      if (tasks.has(name)) tasks.delete(name);
+      else if (tasks.size < 3) tasks.add(name);
+      update();
+    });
+    return button;
+  });
+  function update() {
+    const selected = [...tasks];
+    buttons.forEach((button, i) => {
+      const pos = selected.indexOf(names[i]);
+      button.textContent = (pos === -1 ? "" : (pos + 1) + ". ") + names[i];
+      button.setAttribute("aria-pressed", String(pos !== -1));
+      button.disabled = pos === -1 && selected.length === 3;
+    });
+  }
+  update();
+  $("tasks").replaceChildren(...buttons);
+  $("submit").disabled = false;
+}
+for (const select of document.querySelectorAll("#extra select:empty")) {
+  select.replaceChildren(new Option("—", ""), new Option("да", "да"), new Option("нет", "нет"));
+}
+for (const value of ["отдушка", "эфирные масла", "кислоты", "ретинол", "витамин C", "спирт", "не знаю"]) {
+  $("reactions").append(el("label", {}, el("input", { type: "checkbox", name: "reakciya_bylo", value }), txt("span", value)));
+}
+function questionnaire(form) {
+  const data = new FormData(form);
+  const a = {};
+  if (tasks.size) a.zadachi = [...tasks];
+  for (const [key, raw] of data) {
+    const value = raw.trim();
+    if (!value) continue;
+    if (key === "reakciya_bylo") (a.reakciya_bylo ??= []).push(value);
+    else if (key === "zona") {
+      if (value === "да") a.zona = "веки";
+    } else if (key === "uzhe_est") {
+      const items = value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (items.length > 30 || items.some(s => s.length > 200)) throw new Error("До 30 средств, каждое до 200 символов.");
+      a.uzhe_est = items;
+    } else a[key] = form.elements.namedItem(key).type === "number" ? Number(value) : value;
+  }
+  return a;
+}
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("result").replaceChildren();
+  $("submit").disabled = true;
+  $("submit").textContent = "Подбираем…";
+  $("status").textContent = "";
+  try {
+    const result = await api("podbor_poprobovat", { anketa: questionnaire(event.target) });
+    if (!result) return;
+    showResult(result);
+    if (!$("try").hidden) {
+      $("result").focus({ preventScroll: true });
+      $("result").scrollIntoView({ block: "start" });
+    }
+  } catch (error) {
+    $("status").textContent = error.message;
+  } finally {
+    $("submit").disabled = false;
+    $("submit").textContent = "Подобрать";
+  }
+});
+
+// Корзины и пояснения
+function product(item, currency) {
+  return box("item",
+    box("pair", txt("b", item.nazvanie), txt("b", money(item.cena, currency), "amount")),
+    item.uzhe_est && txt("p", item.uzhe_est, "small"),
+    item.proba && txt("p", item.proba, "small muted"),
+    item.pometka && txt("p", item.pometka, "warning"));
+}
+function basket(cart, review) {
+  const items = cart.shagi.map((step, i) => {
+    const row = box("product", txt("p", [i + 1 + ". " + step.shag, step.vremya].filter(Boolean).join(" · "), "muted"),
+      product(step, cart.valyuta));
+    if (step.zapasnye?.length) {
+      const spares = step.zapasnye.map(item => el("li", {}, product(item, cart.valyuta)));
+      row.append(fold("Замены: " + spares.length, el("ul", {}, ...spares)));
+    }
+    return row;
+  });
+  return box("basket", ...items, box("pair total", txt("b", "Итого"), txt("b", money(cart.itog, cart.valyuta))),
+    (review || cart.proverka_konsultantom) && txt("p", "Корзину смотрит консультант", "warning"));
+}
+function points(cart) {
+  const score = item => [item.nazvanie, "баллы " + item.bally, item.istochnik_ceny, item.data_ceny].filter(Boolean).join(" · ");
+  return box("scores", ...cart.shagi.map(step => box("points",
+    txt("b", step.shag), txt("p", score(step)),
+    step.zapasnye?.length ? list(step.zapasnye.map(item => "Замена · " + score(item))) : null)));
+}
+function removed(items) {
+  const groups = new Map();
+  const index = items.map(item => {
+    if (!groups.has(item.prichina)) groups.set(item.prichina, []);
+    groups.get(item.prichina).push(item);
+    return { item, key: [item.id, item.nazvanie].join(" ").toLowerCase() };
+  });
+  const all = box("groups");
+  for (const [reason, rows] of [...groups].sort((a, b) => b[1].length - a[1].length)) {
+    const group = fold(reason + " — " + rows.length);
+    group.addEventListener("toggle", () => {
+      if (group.open && group.childElementCount === 1) group.append(list(rows.map(x => x.nazvanie || x.id)));
+    });
+    all.append(group);
+  }
+  const search = el("input", { type: "search", id: "removed", placeholder: "Часть названия или ID" });
+  const matches = box("matches");
+  search.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    all.hidden = !!q;
+    matches.replaceChildren();
+    if (!q) return;
+    const found = index.filter(row => row.key.includes(q)).map(({ item }) =>
+      [item.nazvanie, item.id, item.prichina].filter(Boolean).join(" — "));
+    matches.replaceChildren(txt("p", "Найдено — " + found.length, "muted small"), list(found));
+  });
+  return box("removed", txt("h2", "Что убрано"), el("label", {}, txt("span", "Найти средство"), search), matches, all);
+}
+function showResult(data) {
+  const advice = data.dlya_konsultanta?.length
+    ? box("panel", txt("h2", "Для консультанта"), list(data.dlya_konsultanta)) : null;
+  if (data.stop) {
+    $("result").replaceChildren(txt("p", data.stop, "panel warning"));
+    if (advice) $("result").append(advice);
+    return;
+  }
+  const first = data[data.pokazat];
+  const other = data.pokazat === "top" ? data.optimalnyj : data.top;
+  const different = other && JSON.stringify(first) !== JSON.stringify(other);
+  const { vid, prichina } = data.sostav;
+  const main = box("panel", txt("h2", "Показываем сразу"), basket(first, data.proverka_konsultantom),
+    txt("p", "Объём ухода — " + (sizes[vid] || vid) + " · " + prichina),
+    data.zamechaniya.length ? list(data.zamechaniya) : null);
+  const why = fold("Почему так", txt("h2", "Показываем сразу"), points(first));
+  why.className = "panel";
+  $("result").replaceChildren(main);
+  if (advice) $("result").append(advice);
+  if (different) {
+    const second = fold("Вторая корзина", basket(other));
+    second.className = "panel";
+    $("result").append(second);
+    why.append(txt("h2", "Вторая корзина"), points(other));
+  }
+  why.append(removed(data.ubrano));
+  $("result").append(why);
+}
+
+// Настройки: порядок и пояснения приходят вместе со значениями.
+const countries = { KZ: "Казахстан", RU: "Россия", UZ: "Узбекистан", drugoe: "Другие страны" };
+const names = {
+  ...sizes, dopolneniya: "Дополнительные шаги", skolko_dobavit: "Сколько добавить", obshchie: "Общие шаги",
+  glavnaya: "Первая задача", dopolnitelnye: "Дополнительные задачи", sila: "Сила активов",
+  tip_tekstura: "Тип кожи и текстура", karina: "Оценка Карины", klimat: "Климат", testy: "Тесты", liniya: "Линия",
+  osnovnoj: "Основная роль", pomoshnik: "Помощник", tolko_aktiv: "Только актив", nejtralno: "Нейтральная оценка",
+  maks_sila: "Максимум силы", maks_testy: "Максимум за тесты", top_srazu: "Когда первым показывать топ",
+  glavnyj: "Главное средство", ostalnye: "Остальные шаги", malo_minut: "Короткий уход, минут",
+  vozrast_vek: "Возраст для ухода за веками", vozrast_vitamin_bakuchiol: "Возраст для витамина C и бакучиола",
+  vozrast_retinol: "Возраст для ретинола", vozrast_barer: "Возраст для поддержки барьера",
+  sovershennoletie: "Совершеннолетие", bha_beremennost: "BHA при беременности",
+  glikolevaya: "Гликолевая кислота, %", molochnaya: "Молочная кислота, %", mindalnaya: "Миндальная кислота, %",
+  piling: "Пилинг, %", okno: "Допустимая разница баллов", niacinamid_osnovnoj: "Основной ниацинамид, %",
+  retinol_inogda: "Ретинол при реакции «иногда», %", retinal_inogda: "Ретиналь при реакции «иногда», %",
+  pad_myagkij: "Мягкий пэд, %", pad_intensivnyj: "Интенсивный пэд, %", azelainovaya: "Азелаиновая кислота, %",
+  start: "Начальные концентрации, %", sila_bez_dozy: "Сила без указанной дозы", spf: "Минимальный SPF",
+  spf_aktivy: "Повышенный SPF", niacinamid: "Порог исключения ниацинамида, %",
+};
+function valueText(value) {
+  if (Array.isArray(value)) return value.join(", ");
+  if (value && typeof value === "object") {
+    return Object.entries(value).map(([k, v]) => k + " — " + valueText(v)).join(", ");
+  }
+  return typeof value === "number" ? number(value) : String(value ?? "—");
+}
+function settingsTable(values, labels) {
+  const head = el("tr", {}, ...["Название", "Значение", "Что делает"].map(s => txt("th", s)));
+  const rows = Object.entries(values).map(([key, value]) =>
+    el("tr", {}, txt("td", names[key] || key), txt("td", valueText(value)), txt("td", labels[key] || "—")));
+  return el("table", {}, el("thead", {}, head), el("tbody", {}, ...rows));
+}
+function setting(key, value, info, date) {
+  const entries = Object.entries(value);
+  switch (key) {
+    case "valyuty":
+      return box("", txt("p", "Курсы на " + date), list(entries.map(([code, v]) =>
+        (countries[code] || code) + " · " + v.kod + " · за 1 000 ₩ — " + number(v.kurs * 1000) + " · шаг округления " + number(v.okruglenie))));
+    case "pravila":
+      return box("", ...entries.map(([task, v]) => box("product", txt("b", task),
+        txt("p", "Главные активы — " + valueText(v.osnovnye)), txt("p", "Помощники — " + valueText(v.pomoshniki)),
+        txt("p", "Шаги — " + valueText(v.shagi)))));
+    case "goroda":
+    case "strany_nazvaniya":
+      return box("", ...entries.map(([code, words]) => fold((countries[code] || code) + " — " + words.length, list(words))));
+    case "sochetaniya":
+      return box("", txt("p", "Бонус — " + value.bonus), list(value.pary.map(pair => pair.join(" + "))));
+    case "vesa":
+    case "koefficienty":
+    case "porogi":
+      return settingsTable(value, info.polya);
+    default:
+      if (Array.isArray(value)) return list(value);
+      if (typeof value !== "object") return txt("p", valueText(value));
+      return list(entries.map(([k, v]) => (names[k] || k) + " — " + valueText(v)));
+  }
+}
+function drawSettings(data) {
+  const groups = new Map();
+  for (const [key, info] of Object.entries(data.opisanie)) {
+    if (!groups.has(info.gruppa)) groups.set(info.gruppa, box("panel", txt("h2", info.gruppa)));
+    const value = key === "data_kursov" ? data.data_kursov : data.nastrojki[key];
+    groups.get(info.gruppa).append(box("setting", txt("b", info.nazvanie),
+      info.opisanie && txt("p", info.opisanie, "muted small"), setting(key, value, info, data.data_kursov)));
+  }
+  $("settings").replaceChildren(...groups.values());
+}
+
+// Примеры Карины. Вердикт даёт функция подбора.
+function version({ versiya, rezhimy }) {
+  const { chisla } = rezhimy.find(r => r.nazvanie === "с ценами NOMADO");
+  const time = versiya.sobrano && new Date(versiya.sobrano);
+  const stamp = time ? "Работает версия от " + time.toLocaleString("ru-RU",
+    { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "Работает: рабочая копия";
+  $("version").textContent = stamp + " · Примеры Карины: главный актив " + chisla.aktiv_sovpalo + " из " +
+    chisla.aktiv_iz + " · нарушений " + chisla.narushenij;
+}
+const mismatch = p => p.sovpalo.startsWith("Нет") || p.narusheniya.length > 0;
+function example(p) {
+  const { ozhidali: expected, poluchili: actual } = p;
+  const cell = (label, title, subtitle) => el("span", {}, txt("small", label), txt("span", title),
+    subtitle && txt("small", subtitle));
+  const row = el("summary", {},
+    el("span", {}, txt("b", "№" + p.n + " "), txt("span", p.kratko)),
+    cell("Ожидали", expected.glavnoe, expected.aktivy.map(group => group.join(" + ")).join(" или ")),
+    cell("Получили", actual.stop || actual.glavnoe, actual.aktivy?.join(", ")),
+    el("span", {}, txt("small", "Совпало"), txt("b", p.sovpalo, mismatch(p) ? "warning" : "ok"),
+      ...p.narusheniya.map(text => txt("span", text, "error"))));
+  const program = box("", txt("b", "Корзина программы"));
+  if (actual.stop) program.append(txt("p", actual.stop));
+  else {
+    program.append(list(actual.shagi.map(item => item.shag + " — " + item.nazvanie)));
+    if (actual.itog != null) program.append(txt("p", "Итого — " + money(actual.itog, actual.valyuta)));
+  }
+  return el("details", { className: "example" }, row,
+    box("compare", box("", txt("b", "Корзина Карины"), txt("p", expected.korzina)), program));
+}
+function drawExamples(modes) {
+  function render() {
+    const mode = modes.find(r => r.nazvanie === $("mode").value);
+    $("mode-info").replaceChildren(txt("p", mode.itog), txt("p", mode.aktiv));
+    const rows = $("differences").checked ? mode.primery.filter(mismatch) : mode.primery;
+    $("cases").replaceChildren(...(rows.length ? rows.map(example) : [txt("p", "Расхождений по главному активу и нарушений нет.")]));
+  }
+  $("mode").addEventListener("change", render);
+  $("differences").addEventListener("change", render);
+  render();
+}
+
+// Подборки клиентов. В браузере не считаем цены и не храним анкету между сеансами.
+const clients = $("clients");
+const actionButton = (textContent, onclick, className = "btn light") =>
+  el("button", { type: "button", textContent, onclick, className });
+const dateTime = v => new Date(v).toLocaleString("ru-RU", { dateStyle:"short", timeStyle:"short" });
+const amount = d => money(d.itog, d.valyuta);
+const draft = d => d.status === "chernovik";
+const state = d => d.ne_ushla ? "нужна ручная отправка" : draft(d) ? "черновик" : d.bot ? "у клиента — бот" : "у клиента — Карина";
+const choice = d => d.vybrano_variant && ("выбрал клиент: " + (d.vybrano_variant === "top" ? "лучший" : "оптимальный"));
+const variantName = d => d.variant === "top" ? "Лучший" : "Оптимальный";
+// Сколько средств клиент покупает: без «уже есть» и убранных.
+function purchases(shagi) {
+  const n = shagi.filter(s => !s.ubrano && !s.uzhe_est).length, last = n % 10;
+  const word = n % 100 >= 11 && n % 100 <= 14 ? "средств" :
+    last === 1 ? "средство" : last >= 2 && last <= 4 ? "средства" : "средств";
+  return `${n} ${word}`;
+}
+let filter = "vse", page = 1, busy = false;
+
+// Отправка уже состоялась. Если карточка после неё не перечиталась, Карина должна это видеть, а не просто «Нет связи».
+async function reread(id, sent) {
+  try {
+    return await api("podbor_podborka", { id });
+  } catch {
+    throw new Error((sent.amo.startsWith("ok") ? "Подборка передана в amoCRM, а" : "Подборка не ушла клиенту, и") +
+      " обновить карточку не вышло. Откройте подборку заново.");
+  }
+}
+
+async function loadClients(run, notice = $("client-status")) {
+  if (busy) return;
+  busy = true;
+  clients.inert = true;
+  notice.className = "muted small";
+  notice.textContent = "Загружаем…";
+  try {
+    await run();
+    notice.textContent = "";
+  } catch (e) {
+    notice.className = "error";
+    notice.textContent = e.message;
+    notice.scrollIntoView({ block:"nearest" });
+  } finally {
+    busy = false;
+    clients.inert = false;
+  }
+}
+
+function handoffs(rows) {
+  const panel = box("panel", txt("h2", "Нужен консультант"));
+  for (const row of rows) {
+    const done = actionButton("Готово", () => loadClients(async () => {
+      const result = await api("podbor_peredacha_gotovo", { id:row.id });
+      if (!result) return;
+      item.remove();
+      if (!panel.querySelector("button")) panel.remove();
+    }));
+    const item = box("product", box("pair", txt("b", `Сделка ${row.lead_id}`),
+      txt("span", dateTime(row.created_at), "muted small")),
+      txt("p", row.prichina), row.poyasnenie && txt("p", row.poyasnenie),
+      row.slova && txt("p", `Клиент написал: «${row.slova}»`),
+      row.amo !== "ok" && txt("p", "Задачи в amoCRM нет", "warning"), done);
+    panel.append(item);
+  }
+  return panel;
+}
+
+function queue(next = filter, n = page) {
+  return loadClients(async () => {
+    const result = await api("podbor_podborki", { filtr:next, stranica:n });
+    if (!result) return;
+    filter = next;
+    page = n;
+    const toggle = box("choices");
+    for (const [key, label] of [["na_proverke","На проверке"],["vse","Все"]]) {
+      const button = actionButton(label, () => queue(key, 1), "");
+      button.setAttribute("aria-pressed", String(key === filter));
+      toggle.append(button);
+    }
+    const panel = box("panel", box("pair", toggle, actionButton("Обновить", () => queue(), "link")));
+    if (!result.items.length) panel.append(txt("p", filter === "vse" ? "Подборок пока нет" : "Нет подборок на проверке", "muted"));
+    for (const d of result.items) {
+      const row = actionButton("", () => openClient(d.id), "client-row");
+      row.append(box("pair", txt("b", `№ ${d.nomer} · Сделка ${d.lead_id}`), txt("b", amount(d), "amount")),
+        box("pair", txt("span", [dateTime(d.created_at), d.strana, variantName(d)].filter(Boolean).join(" · "), "small muted"),
+          txt("span", state(d) + (d.poslednyaya ? "" : " · архив"), draft(d) || d.ne_ushla ? "small warning" : "small ok")));
+      if (choice(d)) row.append(txt("b",choice(d),"small ok"));
+      if (d.slova) row.append(txt("span", "«" + d.slova + "»", "small"));
+      panel.append(row);
+    }
+    const pager = box("row");
+    if (page > 1) pager.append(actionButton("Назад", () => queue(filter, page - 1)));
+    if (result.eshche) pager.append(actionButton("Дальше", () => queue(filter, page + 1)));
+    clients.replaceChildren(panel, pager);
+    if (result.peredachi?.length) clients.prepend(handoffs(result.peredachi));
+  });
+}
+
+function openClient(id, lead_id) {
+  return loadClients(async () => {
+    const d = await api("podbor_podborka", lead_id ? { lead_id } : { id });
+    if (d) drawClient(d);
+  });
+}
+
+const fieldNames = {
+  zadachi:"Задачи", strana:"Страна или город", tip_kozhi:"Тип кожи", klimat_sezon:"Климат и сезон",
+  brend:"Бренд", vozrast:"Возраст", byudzhet:"Бюджет", reakciya:"Реакция кожи", uroven:"Уровень цен",
+  sostav:"Объём ухода", opyt_kislot:"Опыт с кислотами", opyt_retinoidov:"Опыт с ретиноидами",
+  bez_retinoidov:"Без ретиноидов", brite_ezhednevno:"Ежедневное бритьё", podarok:"Подарок",
+  vrach:"Наблюдение у врача", nichem_ne_polzuetsya:"Без ухода", solnce:"На солнце", otoplenie:"Отопление",
+  reakciya_bylo:"Реакция на", max_sredstv:"До средств", vremya:"Минут в день", uzhe_est:"Уже есть",
+  zona:"Зона", boleznennye_vysypaniya:"Болезненные высыпания", obrashchenie:"Обращение",
+  makiyazh:"Макияж", muzhchina:"Мужчина", foto_rashoditsya:"Расхождение с фото",
+  reakciya_posle_sredstva:"Реакция после средства", sosudy:"Сосуды", stojkoe_pokrasnenie:"Стойкое покраснение",
+  ne_hochu:"Отказ от товаров", deshevle:"Дешевле", menshe_sredstv:"Меньше средств", variant:"Вариант",
+};
+function formText(values) {
+  const levels = { ...sizes, optimalnyj:"оптимальный", top:"топ", dostupnyj:"доступный", srednij:"средний", premium:"премиум" };
+  return Object.entries(values).map(([k,v]) => {
+    const label = v === true ? "да" : v === false ? "нет" : Object.hasOwn(levels,v) ? levels[v] : valueText(v);
+    return fieldNames[k] + ": " + label;
+  }).join(" · ");
+}
+
+function reviewStep(s, d, editable) {
+  const note = s.ubrano ? "Убрано" : s.uzhe_est ? "Уже есть" : "";
+  const row = box("product", box("pair", txt("b", s.shag[0].toUpperCase() + s.shag.slice(1), "muted"),
+    note && txt("b", note + " · без оплаты", "warning")),
+    product({ ...s, uzhe_est:false }, d.valyuta), s.vremya && txt("p", "Когда: " + s.vremya, "small"),
+    s.uzhe_est && s.shag === "SPF" && txt("p", "Уточните, что у клиента SPF 50", "warning"));
+  if (!editable) return row;
+  const notice = el("p", { role:"status" });
+  const save = patch => loadClients(async () => {
+    const updated = await api("podbor_podborka_pravka", { id:d.id, updated_at:d.updated_at, ...patch });
+    if (updated) drawClient(updated, null, true);
+  }, notice);
+  const mark = key => {
+    const patch = {};
+    for (const k of ["uzhe_est","ubrano"]) {
+      patch[k] = (d.pravki[k] ?? []).filter(i => i !== s.poziciya);
+      if (k === key) patch[k].push(s.poziciya);
+    }
+    return save(patch);
+  };
+  const actions = box("row");
+  const choices = box("spares");
+  choices.hidden = true;
+  if (!note || s.ot_programmy) {
+    if (s.zapasnye.some(x => x.id !== s.id)) {
+      const replace = actionButton("Заменить", () => {
+        choices.hidden = !choices.hidden;
+        replace.setAttribute("aria-expanded", String(!choices.hidden));
+      });
+      replace.setAttribute("aria-expanded","false");
+      actions.append(replace);
+      for (const x of s.zapasnye) {
+        if (x.id === s.id) continue;
+        choices.append(actionButton(x.nazvanie + " · " + money(x.cena,d.valyuta),
+          () => save({ zameny:{ [s.poziciya]:x.id } }), "client-row"));
+      }
+    }
+    if (!s.ot_programmy) actions.append(actionButton("Уже есть", () => mark("uzhe_est")));
+    actions.append(actionButton("Убрать", () => mark("ubrano")));
+    if (s.id !== s.ishodnyj) actions.append(actionButton("Вернуть исходное", () => save({ zameny:{ [s.poziciya]:null } })));
+  } else actions.append(actionButton("Вернуть", () => mark(null)));
+  row.append(actions, notice, choices);
+  return row;
+}
+
+function messagePanel(title, value, pending = false) {
+  const preview = txt("p", value, "preview");
+  const panel = box("panel", txt("h2", title), preview);
+  if (pending) {
+    panel.append(txt("p", "Ссылка откроется после отправки подборки.", "small muted"));
+    return panel;
+  }
+  const copy = actionButton("Скопировать", async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      copy.textContent = "Скопировано";
+    } catch {
+      window.getSelection().selectAllChildren(preview);
+      copy.textContent = "Выделено — скопируйте вручную";
+    }
+  });
+  panel.append(copy);
+  return panel;
+}
+
+async function checkDelivery(lead_id, notices) {
+  let warning = "Не удалось проверить, когда клиент писал последний раз.";
+  try {
+    const info = await api("podbor_okno", { lead_id });
+    if (!info || info.status === "otkryto" || info.status === "telegram") return;
+    if (info.status === "net") warning = "Клиент не писал в WhatsApp или Instagram — подборка может не дойти.";
+    if (info.status === "zakryto") {
+      let when = "Клиент не писал последние сутки";
+      if (info.poslednee !== null) {
+        const time = new Date(info.poslednee * 1000);
+        const two = n => String(n).padStart(2, "0");
+        when = `Клиент писал больше суток назад — ${two(time.getDate())}.${two(time.getMonth()+1)} в ${two(time.getHours())}:${two(time.getMinutes())}`;
+      }
+      warning = `${when}. WhatsApp и Instagram могут не доставить подборку: обычное сообщение уходит клиенту только в течение суток после его последнего сообщения.`;
+    }
+  } catch { /* Оставляем предупреждение, отправка доступна. */ }
+  for (const notice of notices) notice.textContent = warning;
+}
+
+function drawClient(d, sent, keepPosition = false) {
+  const notices = [];
+  function deliveryNotice() {
+    const notice = txt("p", "", "warning delivery");
+    notice.setAttribute("role", "status");
+    notices.push(notice);
+    return notice;
+  }
+  const editable = draft(d) && d.poslednyaya;
+  const back = actionButton("← К списку", () => queue(), "link");
+  const heading = box("panel", box("pair", txt("h1", `Подборка № ${d.nomer} · Сделка ${d.lead_id}`),
+    txt("b", state(d), draft(d) || d.ne_ushla ? "warning" : "ok")),
+    txt("p", dateTime(d.created_at) + " · " + variantName(d), "muted small"));
+  if (choice(d)) heading.append(txt("p",choice(d),"ok"));
+  if (editable) heading.append(actionButton("Обновить подборку", () => openClient(d.id), "link"));
+  const delivery = sent?.amo ?? d.ne_ushla;
+  if (delivery === "ok") {
+    heading.append(txt("p", "Подборка передана в amoCRM.", "ok"));
+  } else if (delivery?.startsWith("ok")) {
+    heading.append(txt("p", "Подборка ушла клиенту. Задачу «Проверка подбора» в amoCRM закройте вручную.", "warning"));
+  } else if (delivery) {
+    heading.append(txt("p", `Подборка сохранена, но клиенту не ушла: ${delivery}. Скопируйте короткое сообщение ниже и отправьте клиенту в чате amoCRM.`, "warning"));
+  }
+  if (d.nomer > 1) {
+    if (d.slova) heading.append(txt("p", `Клиент написал: «${d.slova}»`));
+    heading.append(txt("h2", "Что изменилось"),
+      list(d.chto_izmenilos), txt("p", formText(d.izmeneniya),"small muted"));
+  }
+  for (const message of d.slova_dop ?? []) {
+    heading.append(txt("p", `Клиент дописал: «${message.slova}»`), txt("p", dateTime(message.vremya), "muted small"));
+  }
+  heading.append(txt("h2","Анкета"), txt("p",formText(d.anketa) || "Нет данных анкеты", "small"));
+  const basket = box("panel", txt("h2", "Состав · " + (sizes[d.sostav?.vid] || variantName(d))));
+  if (d.sostav?.prichina) basket.append(txt("p",d.sostav.prichina,"small muted"));
+  if (d.sostav?.glavnyj_shag) basket.append(txt("p","Главный шаг — " + d.sostav.glavnyj_shag, "small"));
+  if (d.dorozhe_byudzheta) basket.append(txt("p","Подборка дороже бюджета","warning"));
+  if (d.dlya_konsultanta?.length) basket.append(txt("h2","Для консультанта"),list(d.dlya_konsultanta));
+  if (d.zamechaniya.length) basket.append(txt("h2","Пояснения для клиента"),list(d.zamechaniya));
+  if (d.srok_istek) basket.append(txt("p", draft(d)
+    ? "Срок хранения данных клиента истёк: замены недоступны, подборку можно подтвердить как есть"
+    : "Срок хранения данных клиента истёк: замены недоступны", "warning"));
+  for (const [variant, v] of Object.entries(d.varianty)) {
+    const canEdit = editable && !d.srok_istek && variant === d.variant;
+    const header = box("pair variant-header",txt("h2", variantName({variant})),txt("b",amount(v)));
+    // У каждого варианта не больше одной кнопки отправки.
+    const shown = !draft(d) && d.pokazano.includes(variant);
+    const canPick = d.poslednyaya && !d.srok_istek && (!draft(d) || d.mozhno_vybrat);
+    const whole = editable && !canPick && variant === d.variant; // черновик после правок или с истёкшим сроком
+    if ((canPick && !shown) || whole) basket.append(deliveryNotice());
+    const params = { id:d.id, variant };
+    if (draft(d)) params.updated_at = d.updated_at;
+    if (canPick) {
+      header.append(actionButton("Изменить", () => loadClients(async () => {
+        const copy = await api("podbor_podborka_izmenit", params);
+        if (copy) drawClient(copy);
+      })));
+    }
+    if (canPick && !shown) {
+      header.append(actionButton("Отправить клиенту", () => {
+        if (!window.confirm(`Отправить вариант «${variantName({variant})}»? ${purchases(v.shagi)}, ${amount(v)}`)) return;
+        loadClients(async () => {
+          const result = await api("podbor_podborka_soglasovat", params);
+          if (!result) return;
+          const sentCopy = await reread(result.id, result);
+          if (sentCopy) drawClient(sentCopy, result);
+        });
+      }, "btn"));
+    }
+    if (whole) header.append(actionButton("Отправить клиенту", () => {
+      if (!window.confirm(`Отправить подборку № ${d.nomer}? ${purchases(v.shagi)}, ${amount(v)}`)) return;
+      loadClients(async () => {
+        const result = await api("podbor_podborka_podtverdit", { id:d.id, updated_at:d.updated_at });
+        if (!result) return;
+        d.status = "podtverzhdeno";
+        d.bot = false;
+        d.mozhno_vybrat = false;
+        d.pokazano = [d.variant];
+        if (!result.amo.startsWith("ok")) d.ne_ushla = result.amo;
+        d.varianty[d.variant].na_proverke = false;
+        d.tekst_klientu = result.tekst_klientu;
+        d.soobshchenie = result.soobshchenie;
+        Object.assign(d.podborki.find(x => x.id === d.id), { status:d.status, bot:false, ne_ushla:d.ne_ushla });
+        drawClient(d, result);
+      });
+    }, "btn"));
+    if (shown && d.poslednyaya && !d.ne_ushla) header.append(txt("span","Уже у клиента","muted small"));
+    basket.append(header);
+    if (v.na_proverke) basket.append(txt("p","Не показан клиенту — нужна проверка","warning"));
+    if (d.vybrano_variant === variant) basket.append(txt("b","Выбрал клиент","ok"));
+    if (editable && variant === d.variant) basket.append(txt("p","К отправке","small muted"));
+    for (const s of v.shagi) basket.append(reviewStep(s,{ ...d, valyuta:v.valyuta },canEdit));
+    basket.append(box("pair total", txt("b","Итого"), txt("b",amount(v))));
+  }
+  const versions = box("panel", txt("h2","Все подборки сделки"));
+  for (const x of d.podborki) {
+    const button = actionButton(`№ ${x.nomer} · ${state(x)} · ${amount(x)}`, () => openClient(x.id),"client-row");
+    button.append(txt("span",dateTime(x.created_at),"muted small"));
+    button.disabled = x.id === d.id;
+    versions.append(button);
+  }
+  const text = messagePanel("Сообщение клиенту", d.soobshchenie, draft(d));
+  const full = messagePanel("Полный текст подборки", d.tekst_klientu);
+  if (d.poslednyaya && !draft(d)) {
+    const question = d.ne_ushla ? `Отправить клиенту подборку № ${d.nomer} ещё раз?`
+      : `Подборка № ${d.nomer} уже у клиента. Отправить ту же ссылку ещё раз?`;
+    if (d.ne_ushla) text.append(txt("p","Не ушла клиенту","warning"));
+    text.append(deliveryNotice(), actionButton("Отправить ещё раз", () => {
+      if (!window.confirm(question)) return;
+      loadClients(async () => {
+        const result = await api("podbor_podborka_povtorit", { id:d.id });
+        if (!result) return;
+        const again = await reread(d.id, result);
+        if (again) drawClient(again, result);
+      });
+    }, d.ne_ushla ? "btn" : "btn light"));
+  }
+  clients.replaceChildren(back, heading, box("review", basket, box("", versions, text, full)));
+  if (notices.length) checkDelivery(d.lead_id, notices);
+  if (!keepPosition) back.scrollIntoView({ block:"nearest" });
+}
+
+
+function show(id, lead_id) {
+  if (id === "clients-tab") {
+    if (lead_id) openClient(null, lead_id);
+    else queue();
+  }
+  for (const button of $("sub").children) {
+    const active = button.dataset.go === id;
+    button.setAttribute("aria-current", active ? "page" : "false");
+    $(button.dataset.go).hidden = !active;
+  }
+}
+for (const button of $("sub").children) button.addEventListener("click", () => show(button.dataset.go));
+/* ---------- меню кабинета и вход ---------- */
+function drawTabs() {
+  const n = me.sections.length;
+  $("tabs").style.setProperty("--cols", String(Math.max(n, 1)));
+  $("tabs").style.setProperty("--cols-phone", String(Math.min(Math.max(n, 1), 3)));
+  $("tabs").replaceChildren(...me.sections.map((s) => {
+    const b = el("button", { type: "button", textContent: s.title });
+    b.setAttribute("aria-current", s.key === "podbor" ? "page" : "false");
+    b.addEventListener("click", () => { if (s.key !== "podbor") location.href = s.page || ("./" + (s.key === "cards" ? "" : "#" + s.key)); });
+    return b;
+  }));
+  $("tabs").hidden = n < 2;
+}
+$("logout").addEventListener("click", () => {
+  if (session) post("/auth/v1/logout?scope=local", {}, session.access_token).catch(() => {});
+  saveSession(null); location.replace("./");
+});
+(async () => {
+  me = await api("me");
+  if (!me) return;
+  if (!me.rights.includes("podbor")) { location.replace("./"); return; }
+  $("kab").hidden = false;
+  drawTabs();
+  if (linkedLead) show("clients-tab", linkedLead);
+  else show("try");
+  await Promise.all([
+    api("podbor_nastrojki").then(data => {
+      if (!data) return;
+      drawTasks(Object.keys(data.nastrojki.pravila));
+      drawSettings(data);
+    }).catch(error => {
+      $("tasks").textContent = $("settings").textContent = error.message;
+    }),
+    api("podbor_etalony").then(data => {
+      if (!data) return;
+      version(data);
+      drawExamples(data.rezhimy);
+    }).catch(error => {
+      $("version").textContent = $("cases").textContent = error.message;
+    }),
+  ]);
+})().catch((e) => { $("app-error").textContent = e.message; });
+}
+</script>
+</body>
+</html>

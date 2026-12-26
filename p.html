@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Tvqzyo0RMgxFTzYqs0afX+O0ZeeFl77L1RYwJ5GG9Sw='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Подборка ухода · NOMADO BEAUTY</title>
+<style>
+:root{--bg:#f6f5f1;--paper:#fff;--ink:#202e2b;--muted:#596762;--line:#e1e6e1;--soft:#e7f0eb;--accent:#285947;--warn:#914618;--notice:#fff0df}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#101715;--paper:#19221f;--ink:#f3f5f2;--muted:#b6c4bc;--line:#35433d;--soft:#233c32;--accent:#b2e2cb;--warn:#ffd19b;--notice:#402e20}
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}
+main{max-width:680px;margin:auto;padding:32px 16px 48px}
+header{color:var(--accent);font-size:13px;letter-spacing:.17em;font-weight:700;margin-bottom:18px}
+h1,h2,h3,p,ol{margin:0}
+h1{font-size:clamp(24px,6vw,32px);line-height:1.24;letter-spacing:-.03em}
+.date,.when,.note{color:var(--muted);font-size:15px;margin-top:5px}
+.notice{background:var(--notice);color:var(--warn);border-radius:12px;padding:12px 16px;margin-top:18px}
+section{border-radius:18px;background:var(--paper);border:1px solid var(--line);margin-top:20px;overflow:hidden}
+h2{padding:18px 18px 0;font-size:21px}
+ol{list-style:none;padding:0 18px;counter-reset:step}
+li{position:relative;padding:18px 0 18px 38px;counter-increment:step}
+li+li,.owned{border-top:1px solid var(--line)}
+li::before{content:counter(step);position:absolute;left:0;top:17px;background:var(--soft);color:var(--accent);border-radius:50%;width:28px;line-height:28px;text-align:center;font-size:14px;font-weight:600}
+h3{display:flex;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;font-size:16px;color:var(--accent)}
+.price{white-space:nowrap;font-variant-numeric:tabular-nums}
+.name{margin-top:6px;font-weight:600}
+.caution{color:var(--warn);margin-top:8px;font-size:15px}
+.owned{padding:15px 0;margin:0 18px}
+.total{padding:16px 18px;background:var(--soft);color:var(--accent);font-size:15px}
+.total strong{font-size:19px}
+footer{margin:22px 3px 0;font-weight:500}
+</style>
+</head>
+<body>
+<main>
+<header>NOMADO BEAUTY</header>
+<div id="selection" aria-live="polite">Загружаем подборку…</div>
+</main>
+<!--CONFIG-->
+<script>
+"use strict";
+const config = Object.assign({ apiBase: "https://lgriwcozgjsurngmxevv.supabase.co", publishableKey: "" }, window.KONSULTANT_CONFIG);
+const url = config.apiBase + "/functions/v1/konsultant";
+const content = document.getElementById("selection");
+const symbols = { KZT:"₸", RUB:"₽", UZS:"сум", USD:"$" };
+const money = (n, currency) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + symbols[currency];
+const names = new Map([["умывание","Очищение"],["тонер/пэд","Тонер"],["сыворотка/ампула","Сыворотка"]]);
+const step = name => names.get(name) || name[0].toUpperCase() + name.slice(1);
+function node(tag, text = "", className = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = className;
+  return el;
+}
+function basket({ variant, stroki, itog, valyuta }, compare) {
+  const block = node("section");
+  if (compare) block.append(node("h2", variant === "top" ? "Лучший" : "Оптимальный"));
+  const list = node("ol"), owned = [];
+  for (const s of stroki) {
+    if (s.uzhe_est) { owned.push(s.shag); continue; }
+    const item = node("li"), header = node("h3", step(s.shag));
+    header.append(node("span", money(s.cena, valyuta), "price"));
+    item.append(header, node("p", s.nazvanie, "name"));
+    if (s.vremya) item.append(node("p", "Когда: " + s.vremya, "when"));
+    if (s.pometka) item.append(node("p", s.pometka, "caution"));
+    if (s.proba) item.append(node("p", s.proba, "note"));
+    list.append(item);
+  }
+  block.append(list);
+  if (owned.length) block.append(node("p", `У вас уже есть: ${owned.join(", ")} — можно не брать, в итог не входит.`, "owned"));
+  const total = node("p", "", "total");
+  total.append(node("strong", "Итого: " + money(itog, valyuta)), node("span", " · цена NOMADO без доставки"));
+  block.append(total);
+  return block;
+}
+function render({ nomer, data, est_novee, varianty }) {
+  content.replaceChildren(node("h1", "Подборка ухода № " + nomer),
+    node("p", "от " + new Date(data).toLocaleDateString("ru-RU"), "date"));
+  if (est_novee) content.append(node("p", "Это прошлая подборка. Новая — в последнем сообщении", "notice"));
+  for (const v of varianty) content.append(basket(v, varianty.length > 1));
+  content.append(node("footer", "Чтобы заказать — напишите в чат «беру». Если что-то не подходит — напишите, подберём заново."));
+}
+async function load() {
+  const token = location.hash.slice(1);
+  const missing = "Подборка не найдена. Напишите нам в чат — пришлём новую ссылку.";
+  if (!/^[A-Za-z0-9_-]{32}$/.test(token)) { content.textContent = missing; return; }
+  content.textContent = "Загружаем подборку…";
+  try {
+    if (!config.publishableKey) config.publishableKey = (await (await fetch(url)).json()).publishableKey;
+    const response = await fetch(url, { method:"POST", headers:{ "Content-Type":"application/json", apikey:config.publishableKey },
+      body:JSON.stringify({ action:"otkryt_podborku", token }) });
+    const data = response.ok && await response.json();
+    if (location.hash.slice(1) !== token) return;
+    if (response.status === 404) content.textContent = missing;
+    else if (response.status === 429) content.textContent = "Слишком много запросов. Попробуйте через минуту.";
+    else if (response.ok) render(data);
+    else throw new Error();
+  } catch {
+    if (location.hash.slice(1) === token) content.textContent = "Не удалось загрузить подборку. Обновите страницу.";
+  }
+}
+addEventListener("hashchange", load);
+load();
+</script>
+</body>
+</html>
