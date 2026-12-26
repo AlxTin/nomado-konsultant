@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n5qMa2dGLhFyHxA06Lb1RK0oAyUzi+ny+b6DkIIpxvU='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-agqsrPZgMIT/Jq+D7SaLZwBUdmH8k6I0q+P6lmibqhY='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Кабинет управления</title>
 <style>
 :root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--say:#14171a;--on-say:#f5f6f8;--say-head:#b9bfc6;--warn:#7a4a00;--warn-bg:#fff4df;--bad:#b3261e;--r:16px;--gap:12px;--pad:16px}
@@ -142,7 +142,19 @@ form.panel h2{margin:0}
 .rights input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .rights .small{flex-basis:100%}
 #rights-log li{padding:8px 0;font-size:14px}
-#manual-box{padding-block:0}
+#manual-box,#how{padding-block:0}
+#how[open]{padding-bottom:var(--pad)}
+#how>summary{font-size:17px}
+#how h3{font-size:16px;line-height:1.3;margin:18px 0 6px}
+#how ol{margin:0;padding-left:22px;max-width:70ch}
+#how ol li+li{margin-top:10px}
+#how ol li::marker{font-weight:600}
+#how .box{margin-top:0}
+#how form.box{margin-top:10px}
+#markup-status{outline:none}
+#markup-history{margin-top:8px}
+#markup-history[open]{padding-bottom:4px}
+#markup-preview li{padding:10px 0}
 #manual-box[open]{padding-bottom:var(--pad)}
 #manual-title{font-size:17px}
 #manual-box .box{margin-bottom:8px}
@@ -261,6 +273,23 @@ nav{max-width:calc(140px * var(--cols,3))}
 
     <section id="prices" hidden>
       <h1>Цены</h1>
+      <!-- правила приходят с сервера вместе с реестром: названий поставщиков в открытом коде страницы нет -->
+      <details id="how" class="panel" hidden>
+        <summary>Как считается наша цена</summary>
+        <p class="muted small">Кабинет считает цену сам по этим правилам. Процент меняйте здесь, остальные правила меняет владелец.</p>
+        <div id="markup" hidden>
+          <h3>Наценка</h3>
+          <p class="muted small">Один процент на весь опт. Ручные цены и цены с сайтов не меняются.</p>
+          <form id="markup-form" class="stack box" novalidate>
+            <div><label for="markup-percent">Наша наценка, %</label><input id="markup-percent" inputmode="numeric" autocomplete="off"></div>
+            <p id="markup-status" class="small" role="status" tabindex="-1"></p>
+            <button id="markup-show" class="primary">Показать, что изменится</button>
+            <div id="markup-preview" class="stack" hidden></div>
+          </form>
+          <details id="markup-history" class="brand"><summary>Кто и когда менял</summary><ul id="markup-log" class="history small"></ul></details>
+        </div>
+        <div id="how-text"></div>
+      </details>
       <div class="panel">
         <h2>Прайсы поставщиков</h2>
         <p class="muted small">Новый прайс сам цены не меняет. Сначала посмотрите, что изменится, потом примените. Чтобы вернуть прежние цены, примените прежний прайс.</p>
@@ -1208,6 +1237,8 @@ function forgetRegistry() {
   loginNo++;
   $("pl-done").textContent = "";
   $("pl-list").replaceChildren();
+  showRules(null);
+  showMarkup(null);
   $("pt-note").textContent = "";
   $("pt-note").hidden = true;
 }
@@ -1222,10 +1253,101 @@ async function loadRegistry() {
     const r = await api("prices_lists");
     if (!r || no !== previewNo) return;
     showRegistry(r);
+    return r;
   } catch (e) { if (no === previewNo) showError(e); }
 }
 
+function showRules(rules) {
+  $("how").hidden = !rules;
+  $("how-text").replaceChildren(...(rules ? [
+    el("h3", { textContent: "Откуда берём цену, по порядку" }),
+    el("ol", {}, ...rules.steps.map((s) => el("li", {}, el("b", { textContent: s.title }), " " + s.text))),
+    el("h3", { textContent: "Пример" }),
+    el("div", { className: "box" }, ...rules.example.map((t) => el("p", { textContent: t }))),
+    el("h3", { textContent: "Что важнее правил" }),
+    el("ul", { className: "bullets" }, ...rules.above.map((t) => el("li", { textContent: t }))),
+  ] : []));
+}
+
+/* ---------- процент наценки ---------- */
+let markupNo = 0; // растёт, когда число другое или блок перерисован: прежний просмотр уже не годится
+
+function markupStatus(text, bad) {
+  $("markup-status").className = bad ? "small error" : "small";
+  $("markup-status").textContent = text;
+}
+
+function dropMarkupPreview() {
+  markupNo++;
+  $("markup-preview").hidden = true;
+  $("markup-preview").replaceChildren();
+  $("markup-show").hidden = false;
+  $("markup-show").disabled = false;
+}
+
+function showMarkup(r) {
+  dropMarkupPreview();
+  markupStatus("");
+  $("markup").hidden = r?.markup === undefined;
+  $("markup-percent").value = r?.markup ?? "";
+  $("markup-percent").disabled = false;
+  $("markup-log").replaceChildren(...(r?.markup_log?.length ? r.markup_log.map((l) => el("li", {},
+    el("span", { className: "eyebrow", textContent: moment(l.changed_at) + " · " + l.changed_by }),
+    l.old_markup + " % → " + l.new_markup + " %")) : [el("li", { textContent: "Ещё не меняли." })]));
+}
+
+$("markup-percent").addEventListener("input", () => { dropMarkupPreview(); markupStatus(""); });
+$("markup-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("markup-percent").value.replace(/[\s%]/g, "");
+  if (!/^\d+$/.test(text)) return markupStatus("Напишите целое число, например 50.", true);
+  dropMarkupPreview();
+  const no = markupNo;
+  $("markup-show").disabled = true;
+  markupStatus("Считаем…");
+  try {
+    const r = await api("prices_markup_preview", { percent: Number(text) });
+    if (!r || no !== markupNo) return;
+    markupStatus("");
+    previewMarkup(r);
+  } catch (err) { if (no === markupNo) { markupStatus(err.message, true); $("markup-show").disabled = false; } }
+});
+
+function previewMarkup(r) {
+  const apply = el("button", { type: "button", className: "primary", textContent: "Применить " + r.will + " %" });
+  const cancel = el("button", { type: "button", className: "link", textContent: "Отмена" });
+  cancel.addEventListener("click", () => { dropMarkupPreview(); $("markup-percent").value = r.was; $("markup-percent").focus(); });
+  apply.addEventListener("click", async () => {
+    apply.disabled = cancel.disabled = true;
+    $("markup-percent").disabled = true;
+    const login = loginNo;
+    let done = null, error = null;
+    try { done = await api("prices_markup_apply", { percent: r.will, revision: r.revision }); } catch (err) { error = err; }
+    if (login !== loginNo) return;
+    // ответ мог потеряться уже после записи: смотрим, какой процент действует на самом деле
+    dropMarkupPreview();
+    const [now] = await Promise.all([loadRegistry(), loadPrices()]);
+    if (login !== loginNo) return;
+    $("markup-percent").disabled = false;
+    if (done || now?.markup === r.will) {
+      markupStatus("Наценка теперь " + r.will + " %. Консультанты уже видят новые цены. Бот подбора возьмёт их, когда обновим его данные.");
+    } else markupStatus(error ? error.message : "Не получилось. Попробуйте ещё раз.", true);
+    $("markup-status").focus();
+  });
+  $("markup-show").hidden = true;
+  $("markup-preview").replaceChildren(
+    el("p", { className: "sub", textContent: "Было " + r.was + " %, станет " + r.will + " %. Пока ничего не изменено." }),
+    el("p", { className: "small", textContent: "Изменятся цены: " + r.changed.length + ". Без изменений: " + r.same + ". С ручной ценой: " + r.manual.length + "." }),
+    el("ul", { className: "results" }, ...r.changed.slice(0, 3).map((x) => el("li", {}, ...goodsLine(x)))),
+    ...(r.changed.length > 3 ? [previewList("Все изменения", "Было → станет.", r.changed, goodsLine)] : []),
+    ...(r.manual.length ? [previewList("С ручной ценой: проверьте", "Расчётная меняется, ручная останется.", r.manual, goodsLine)] : []),
+    apply, cancel);
+  $("markup-preview").hidden = false;
+}
+
 function showRegistry(r) {
+  showRules(r.rules);
+  showMarkup(r);
   const note = saved;
   saved = null;
   $("pl-list").replaceChildren(...r.suppliers.map((s) => el("section", { className: "sup" },
@@ -1239,9 +1361,11 @@ function showRegistry(r) {
   // таблица закупочных цен собирается на компьютере и прайсы с сайта в неё не входят
   const applied = r.suppliers.flatMap((s) => r.lists.filter((l) => l.supplier === s.id && l.status === "active")
     .map((l) => s.label + ": " + listName(l) + " (применён " + moment(l.applied_at) + ")"));
-  $("pt-note").textContent = applied.length
-    ? "В этой таблице нет прайсов, применённых на сайте после её обновления: " + applied.join("; ") + "." : "";
-  $("pt-note").hidden = !applied.length;
+  const notes = [];
+  if (applied.length) notes.push("В этой таблице нет прайсов, применённых на сайте после её обновления: " + applied.join("; ") + ".");
+  if (r.markup !== r.markup_base) notes.push("Наша цена в этой таблице посчитана с наценкой " + r.markup_base + " %, сейчас действует " + r.markup + " %.");
+  $("pt-note").textContent = notes.join(" ");
+  $("pt-note").hidden = !notes.length;
 }
 
 // фокус — чтобы сообщение прочитал экранный диктор: форма, где нажимали «Сохранить», уже исчезла
@@ -1318,19 +1442,22 @@ function previewList(title, hint, items, line) {
   return box;
 }
 
-function previewNodes(r) {
-  const goods = (x) => [
+function goodsLine(x) {
+  return [
     el("b", { textContent: x.title }),
     el("span", { className: "eyebrow", textContent: [x.shade, x.volume].filter(Boolean).join(" · ") }),
     el("span", { textContent: won(x.was) + " → " + won(x.will) }),
     x.manual ? el("span", { className: "eyebrow", textContent: "Задана вручную: " + won(x.manual) + ". Она останется." }) : null,
   ].filter(Boolean);
+}
+
+function previewNodes(r) {
   return [
     el("p", { className: "small", textContent: "Без изменений: " + r.same + "." }),
-    previewList("Изменятся", "Было → станет.", r.changed, goods),
-    previewList("Пропали из прайса", "Этих товаров в прайсе нет. Справа — цена, которая получится без него.", r.gone, goods),
+    previewList("Изменятся", "Было → станет.", r.changed, goodsLine),
+    previewList("Пропали из прайса", "Этих товаров в прайсе нет. Справа — цена, которая получится без него.", r.gone, goodsLine),
     previewList("Новые в прайсе, карточек нет", "", r.fresh, (title) => [el("span", { textContent: title })]),
-    previewList("С ручной ценой: проверьте", "Расчётная меняется, пропадает или выше ручной.", r.manual, goods),
+    previewList("С ручной ценой: проверьте", "Расчётная меняется, пропадает или выше ручной.", r.manual, goodsLine),
   ];
 }
 
