@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S2BHtEu3tuSyqSTQKkjzfLB+bs8zSv6Qs3jX08ClxSg='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8cYNblAj+S8OpVVHjjNsXONHvk0D9gVL8vt5sqt3JIY='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Кабинет управления · Подбор: опт</title>
 <style>
 :root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--ok:#15803d;--bad:#b42318;--warn:#8a5a00;--tabs:#e3e5e8;--pick:#eef3ff}
@@ -274,7 +274,7 @@ async function loadPositions() {
   S.items = r.items; S.razdely = r.razdely; S.nalichie = r.nalichie ?? S.nalichie;
   S.picked = new Set([...S.picked].filter((k) => r.items.some((t) => t.key === k)));
   $("prajs").textContent = r.prajs
-    ? `Прайс CosHub «${r.prajs.file_name}» от ${r.prajs.price_date.split("-").reverse().join(".")} · рабочий · позиций ${r.items.length}. Новый прайс загружается в разделе «Цены»; отметки остаются.`
+    ? `Прайс «${r.prajs.file_name}» от ${r.prajs.price_date.split("-").reverse().join(".")} · рабочий · позиций ${r.items.length}. Новый прайс загружается в разделе «Цены»; отметки остаются.`
     : r.error;
   const keep = (id) => $(id).value;
   const brands = [...new Set(r.items.map((t) => t.brand))].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
@@ -477,7 +477,7 @@ $("d-file").addEventListener("click", async () => { try { const f = await api("k
 for (const [id, action, done] of [["d-confirm", "kp_confirm", "Подтверждено: клиент по ссылке видит это КП."], ["d-unconfirm", "kp_unconfirm", "Подтверждение снято: клиент по ссылке видит «КП готовится». Ссылка та же."]]) {
   $(id).addEventListener("click", async () => {
     $(id).disabled = true;
-    try { const r = await api(action, { id: D.doc.id }); if (r) { await loadDoc(); $("d-status").textContent = done + (r.amo === "ok" ? " Сделка в amoCRM переведена на «Условия и прайс отправлены»." : r.amo && r.amo !== "без сделки" ? " amoCRM: " + r.amo + " — переведите сделку вручную." : ""); } }
+    try { const r = await api(action, { id: D.doc.id }); if (r) { await loadDoc(); $("d-status").textContent = done + (r.amo === "ok" ? " Сделка в amoCRM переведена на «Условия и прайс отправлены»." : r.amo && r.amo !== "без сделки" ? " amoCRM: " + r.amo + (r.amo.startsWith("сделка ") ? "." : " — переведите сделку вручную.") : ""); } }
     catch (e) { $("d-status").textContent = e.message; }
     finally { $(id).disabled = false; }
   });
@@ -496,7 +496,7 @@ function drawSettings(s) {
   $("s-vidy").replaceChildren(el("h2", { textContent: "Уровни и минимальный заказ" }), ...s.vidy.map((v) => {
     const box = el("div", { style: "margin:8px 0 14px" });
     box.dataset.id = v.id;
-    box.append(el("label", {}, v.id === "mass" ? "Массовые бренды (лист CosHub_Mass): заголовок" : "Премиум-бренды (лист EvaCode_Premium): заголовок", el("input", { type: "text", value: v.title, maxLength: 200, className: "t" })));
+    box.append(el("label", {}, v.id === "mass" ? "Массовые бренды: заголовок" : "Премиум-бренды: заголовок", el("input", { type: "text", value: v.title, maxLength: 200, className: "t" })));
     for (const [n, p] of v.urovni) box.append(el("div", { className: "lvl", style: "margin-top:6px" }, el("input", { type: "text", value: n, maxLength: 30, className: "n" }), el("input", { type: "text", value: p, maxLength: 60, className: "p" })));
     box.append(el("label", { style: "margin-top:6px" }, "Срок по умолчанию, дней (если у позиции свой не указан; пусто — «уточняется»)", el("input", { type: "number", min: 0, max: 365, value: v.srok ?? "", className: "s", style: "width:120px" })));
     return box;

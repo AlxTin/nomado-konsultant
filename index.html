@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k1LOF6MSwCVVmOLKAhKR9oCmKdkWIX/GD8Ow8LzkonU='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n5qMa2dGLhFyHxA06Lb1RK0oAyUzi+ny+b6DkIIpxvU='; style-src 'unsafe-inline'; connect-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; img-src 'self' https://lgriwcozgjsurngmxevv.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Кабинет управления</title>
 <style>
 :root{--bg:#f1f2f4;--panel:#fff;--soft:#f5f6f8;--text:#14171a;--muted:#5a6067;--line:#e3e5e8;--field:#c9cdd2;--ink:#14171a;--on-ink:#fff;--say:#14171a;--on-say:#f5f6f8;--say-head:#b9bfc6;--warn:#7a4a00;--warn-bg:#fff4df;--bad:#b3261e;--r:16px;--gap:12px;--pad:16px}
@@ -1403,7 +1403,7 @@ async function loadRightsLog(sections) {
   const names = (list) => list.map((k) => sections.find((s) => s.key === k)?.title ?? k).join(", ") || "ничего";
   $("rights-log").replaceChildren(...(r.items.length ? r.items.map((h) => el("li", {},
     el("b", { textContent: h.email }),
-    el("span", { className: "eyebrow", textContent: `было: ${names(h.old_rights)} → стало: ${names(h.new_rights)}` }),
+    el("span", { className: "eyebrow", textContent: !h.old_rights.length ? `доступ открыт: ${names(h.new_rights)}` : !h.new_rights.length ? "доступ закрыт" : `было: ${names(h.old_rights)} → стало: ${names(h.new_rights)}` }),
     el("span", { className: "eyebrow", textContent: `${h.changed_by} · ${when(h.changed_at)}` }))) : [el("li", { className: "muted", textContent: "Пока ничего не меняли." })]));
 }
 
@@ -1413,7 +1413,7 @@ function rightsRow(p, sections) {
   box.setAttribute("aria-label", "Разделы для " + p.name);
   const status = el("span", { className: "small muted", role: "status" });
   const inputs = sections.map((s) => {
-    const input = el("input", { type: "checkbox", checked: p.rights.includes(s.key), disabled: p.fixed.includes(s.key) || (p.me && s.key === "admin") });
+    const input = el("input", { type: "checkbox", checked: p.rights.includes(s.key), disabled: p.fixed.includes(s.key) || (p.locked ?? []).includes(s.key) || (p.me && s.key === "admin") });
     input.dataset.key = s.key;
     box.append(el("label", {}, input, s.title));
     return input;
@@ -1446,6 +1446,7 @@ function personRow(p, sections) {
     el("span", { className: "eyebrow", textContent: (p.active ? "" : "Отключён · ") + when(p.last_seen_at) }));
   let button = null;
   if (p.me || p.admin) button = el("span", { className: "muted small", textContent: p.me ? "Это вы" : "Администратор" });
+  else if (p.can_switch === false) button = el("span", { className: "muted small", textContent: "Меняет главный администратор" });
   else {
     button = el("button", { type: "button", textContent: p.active ? "Отключить" : "Включить" });
     button.addEventListener("click", async () => {
